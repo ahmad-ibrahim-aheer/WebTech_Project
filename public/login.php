@@ -29,61 +29,57 @@ html_head('Sign In', 'auth-body');
 ?>
 <div class="auth">
   <aside class="auth-panel">
-    <div class="auth-panel-top">
-      <div class="auth-brand">
-        <img src="<?= e(url('assets/brand/campusone-horizontal-dark.svg')) ?>" alt="<?= e(config('app_name')) ?>" width="140" height="36">
-        <span class="chip chip-dark"><?= e(config('institution_short')) ?> Portal</span>
+    <div class="auth-brand">
+      <img src="<?= e(url('assets/brand/campusone-horizontal-dark.svg')) ?>" alt="<?= e(config('app_name')) ?>" width="150" height="38">
+      <span class="chip chip-dark"><?= e(config('institution_short')) ?> Portal</span>
+    </div>
+    <div class="auth-copy">
+      <p class="auth-eyebrow"><?= e(config('institution')) ?></p>
+      <h1>One University. <span>One Connected Campus.</span></h1>
+      <p class="auth-lead">Courses, attendance, results, requests and an AI study assistant, in one place for students, faculty and administration.</p>
+    </div>
+    <div class="auth-preview" aria-hidden="true">
+      <div class="preview-card preview-classes">
+        <div class="preview-head">
+          <span class="preview-icon"><?= icon('calendar_month') ?></span>
+          <span><strong>Today's classes</strong><small>3 sessions · Block C</small></span>
+        </div>
+        <ul class="preview-slots">
+          <li class="is-live"><span class="preview-time">08:30</span><span><strong>Web Technologies</strong><small>CS-3501 · Room CS-101</small></span><em>Live</em></li>
+          <li><span class="preview-time">11:30</span><span><strong>Artificial Intelligence</strong><small>CS-3502 · Room CS-102</small></span></li>
+          <li><span class="preview-time">14:00</span><span><strong>Database Systems</strong><small>CS-3503 · Lab 2</small></span></li>
+        </ul>
       </div>
-      <div>
-        <p class="auth-eyebrow"><?= e(config('institution')) ?></p>
-        <h1>One University. One Connected Campus.</h1>
-        <p class="auth-lead">A unified digital workspace for students, faculty, and administration to manage courses, attendance, assessments, results, and AI-guided academic support.</p>
+      <div class="preview-card preview-ring">
+        <span class="ring" style="--p: 86"><span>86%</span></span>
+        <span><strong>Attendance</strong><small>On track this term</small></span>
+      </div>
+      <div class="preview-card preview-chat">
+        <span class="preview-icon is-ai"><?= icon('auto_awesome') ?></span>
+        <p>Two assignments are due this week. Shall I plan your study time?</p>
       </div>
     </div>
-
-    <div class="auth-visual">
-      <svg viewBox="0 0 400 180" role="img" aria-label="Abstract illustration of connected campus modules">
-        <rect x="16" y="20" width="110" height="64" rx="8" fill="#141414" stroke="#2D2A3D" stroke-width="1.5"/>
-        <circle cx="38" cy="44" r="10" fill="#6247D4"/>
-        <rect x="56" y="38" width="54" height="6" rx="3" fill="#A8A3BD"/>
-        <rect x="56" y="50" width="38" height="5" rx="2.5" fill="#475569"/>
-        <rect x="146" y="20" width="110" height="64" rx="8" fill="#141414" stroke="#2D2A3D" stroke-width="1.5"/>
-        <circle cx="168" cy="44" r="10" fill="#836EEC"/>
-        <rect x="186" y="38" width="54" height="6" rx="3" fill="#A8A3BD"/>
-        <rect x="186" y="50" width="42" height="5" rx="2.5" fill="#475569"/>
-        <rect x="276" y="20" width="108" height="64" rx="8" fill="#141414" stroke="#2D2A3D" stroke-width="1.5"/>
-        <circle cx="298" cy="44" r="10" fill="#0EA5E9"/>
-        <rect x="316" y="38" width="52" height="6" rx="3" fill="#A8A3BD"/>
-        <rect x="316" y="50" width="34" height="5" rx="2.5" fill="#475569"/>
-        <path d="M71 84 V108 H201 M201 84 V108 M330 84 V108 H201" stroke="#475569" stroke-width="1.5" fill="none"/>
-        <rect x="116" y="108" width="170" height="52" rx="8" fill="#6247D4"/>
-        <rect x="136" y="124" width="84" height="7" rx="3.5" fill="#FFFFFF"/>
-        <rect x="136" y="138" width="130" height="5" rx="2.5" fill="#F4F1FF"/>
-      </svg>
-    </div>
-
     <div class="auth-panel-foot">
-      <span><?= e($session['name'] ?? '') ?> Academic Session</span>
+      <span><?= icon('event_note') ?> <?= e($session['name'] ?? '') ?> Academic Session</span>
       <span class="mono"><?= e(config('institution_domain')) ?></span>
     </div>
   </aside>
 
   <main class="auth-main">
     <div class="auth-form-wrap">
-      <header>
-        <h2>Welcome Back</h2>
-        <p>Your university, connected.</p>
+      <header class="auth-head">
+        <span class="auth-symbol"><img src="<?= e(url('assets/brand/campusone-symbol-light.svg')) ?>" alt="" width="30" height="30"></span>
+        <h2>Welcome back</h2>
+        <p>Sign in with your university account to continue.</p>
       </header>
-
       <?= flash_html() ?>
       <?php if ($error): ?>
         <div class="alert alert-danger" role="alert"><?= icon('error') ?><span><?= e($error) ?></span></div>
       <?php endif; ?>
-
       <form method="post" class="form" novalidate>
         <?= csrf_field() ?>
         <label class="field">
-          <span class="field-label">University Email or Registration Number</span>
+          <span class="field-label">University email or registration number</span>
           <span class="input-icon">
             <?= icon('badge') ?>
             <input class="input" id="identifier" name="identifier" type="text" value="<?= e($identifier) ?>"
@@ -91,40 +87,36 @@ html_head('Sign In', 'auth-body');
           </span>
         </label>
         <label class="field">
-          <span class="field-label">Password</span>
+          <span class="field-label field-label-row">Password <a class="small strong" href="<?= e(url('forgot-password.php')) ?>">Forgot password?</a></span>
           <span class="input-icon">
             <?= icon('lock') ?>
             <input class="input" id="password" name="password" type="password" autocomplete="current-password" required>
             <button type="button" class="toggle-password" data-toggle-password="password" aria-label="Show password"><?= icon('visibility') ?></button>
           </span>
         </label>
-        <div class="row between">
-          <label class="checkbox"><input type="checkbox" name="remember" value="1"> Remember me</label>
-          <a class="small strong" href="<?= e(url('forgot-password.php')) ?>">Forgot password?</a>
-        </div>
-        <button type="submit" class="btn btn-primary btn-block">Sign In to <?= e(config('app_name')) ?></button>
+        <label class="checkbox"><input type="checkbox" name="remember" value="1"> Keep me signed in on this device</label>
+        <button type="submit" class="btn btn-primary btn-block btn-lg">Sign in to <?= e(config('app_name')) ?> <?= icon('arrow_forward') ?></button>
       </form>
-
       <?php if (config('debug')): ?>
-        <div class="demo-box">
-          <strong>Demo accounts</strong> <span class="muted">(development mode — click to fill)</span>
-          <table>
+        <section class="demo-accounts" aria-labelledby="demo-title">
+          <p class="auth-divider"><span id="demo-title">Try a demo account</span></p>
+          <div class="demo-grid">
             <?php foreach ([
-                ['Student', 'UOS-2024-CS-047'],
-                ['Teacher', 'ayesha.khan@uos.edu.pk'],
-                ['Admin', 'admin@uos.edu.pk'],
-            ] as [$role, $login]): ?>
-              <tr>
-                <td><?= e($role) ?></td>
-                <td class="text-right"><button type="button" class="link-btn" data-demo-login="<?= e($login) ?>" data-demo-password="<?= e(DEMO_PASSWORD) ?>"><?= e($login) ?></button></td>
-              </tr>
+                ['Student', 'UOS-2024-CS-047', 'school'],
+                ['Teacher', 'ayesha.khan@uos.edu.pk', 'co_present'],
+                ['Admin', 'admin@uos.edu.pk', 'admin_panel_settings'],
+            ] as [$role, $login, $roleIcon]): ?>
+              <button type="button" class="demo-card" data-demo-login="<?= e($login) ?>" data-demo-password="<?= e(DEMO_PASSWORD) ?>" aria-label="Fill in the <?= e(strtolower($role)) ?> demo account" title="<?= e($login) ?>">
+                <span class="demo-icon"><?= icon($roleIcon) ?></span>
+                <span class="demo-text"><strong><?= e($role) ?></strong><small><?= e($login) ?></small></span>
+              </button>
             <?php endforeach; ?>
-          </table>
-        </div>
+          </div>
+          <p class="demo-note">Development mode: a click fills in the form.</p>
+        </section>
       <?php endif; ?>
-
       <footer class="auth-footer">
-        <span>Need help accessing your <?= e(config('institution_short')) ?> account?</span>
+        <span>Need help with your <?= e(config('institution_short')) ?> account?</span>
         <a class="strong" href="mailto:<?= e(config('helpdesk_email')) ?>">Contact IT Helpdesk</a>
         <button type="button" class="btn btn-secondary btn-sm btn-block" data-install-app hidden><?= icon('install_mobile') ?> Install the CampusOne app</button>
       </footer>

@@ -72,8 +72,6 @@ $rows = db_all("SELECT a.*, u.name AS author FROM announcements a LEFT JOIN user
 
 layout_start('Announcements', ['subtitle' => 'University, department and course notices']);
 ?>
-<div class="grid <?= $canPost ? 'cols-main' : '' ?>">
-  <div>
     <form method="get" class="filters">
       <?= field('Category', select('category', $categories, $filter ?: null, ['class' => 'input select', 'data-autosubmit' => ''], 'All categories')) ?>
       <noscript><button class="btn btn-ghost">Filter</button></noscript>
@@ -81,9 +79,9 @@ layout_start('Announcements', ['subtitle' => 'University, department and course 
     <?php if (!$rows): ?>
       <div class="card"><?= empty_state('campaign', 'No announcements', 'Nothing has been announced yet.') ?></div>
     <?php endif; ?>
-    <div class="stack">
+    <?php if ($rows): ?><div class="announce-list">
       <?php foreach ($rows as $a): ?>
-        <article class="card" id="a<?= (int)$a['id'] ?>">
+        <article class="card announce-card" id="a<?= (int)$a['id'] ?>">
           <div class="row between">
             <div class="row"><?= badge($categories[$a['category']] ?? ucfirst($a['category']), $a['category'] === 'urgent' || $a['category'] === 'cancellation' ? 'danger' : 'primary') ?>
               <span class="small muted"><?= e(announcement_target_label($a)) ?></span></div>
@@ -102,12 +100,11 @@ layout_start('Announcements', ['subtitle' => 'University, department and course 
           </div>
         </article>
       <?php endforeach; ?>
-    </div>
+    </div><?php endif; ?>
     <?= pagination_links($page) ?>
-  </div>
 
   <?php if ($canPost): ?>
-    <div>
+    <div data-dialog="New announcement" data-dialog-icon="campaign">
       <?php card_start('New announcement'); ?>
         <form method="post" class="form">
           <?= csrf_field() ?>
@@ -131,5 +128,4 @@ layout_start('Announcements', ['subtitle' => 'University, department and course 
       <?php card_end(); ?>
     </div>
   <?php endif; ?>
-</div>
 <?php layout_end();

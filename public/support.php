@@ -62,6 +62,8 @@ $cfg = risk_settings();
 
 $actions = '<form method="post">' . csrf_field() . '<button class="btn btn-ghost" name="action" value="refresh">' . icon('refresh') . ' Recalculate</button></form>';
 layout_start('Academic Support', ['subtitle' => 'Early-warning indicators from attendance, marks and submissions', 'actions' => $actions]);
+$levelTone = fn(string $lvl) => ['high' => 'danger', 'moderate' => 'warning', 'low' => 'success'][$lvl] ?? 'primary';
+$indicatorIcon = fn(string $code) => str_starts_with($code, 'attendance') ? 'fact_check' : (str_starts_with($code, 'assign') ? 'assignment_late' : 'trending_down');
 ?>
 <div class="grid cols-4">
   <?= stat_card('High concern', $counts['high'] ?? 0, 'priority_high', 'Score ' . num($cfg['high_score'], 0) . '+', 'danger', 'support.php?level=high') ?>
@@ -70,72 +72,92 @@ layout_start('Academic Support', ['subtitle' => 'Early-warning indicators from a
   <?= stat_card('Awaiting review', count(array_filter($risks, fn($r) => $r['risk_level'] !== 'low' && $r['review_status'] === 'pending')), 'pending_actions', 'Moderate or high', 'info', 'support.php?review=pending') ?>
 </div>
 
-<div class="alert alert-info mt"><?= icon('info') ?><span>These indicators are calculated by fixed, configurable rules — not by AI and not as a judgement of the student. Use them to start a supportive conversation. Students do not see their score.</span></div>
-
-<div class="grid cols-main mt">
-  <div>
-    <form method="get" class="filters">
-      <?= field('Level', select('level', ['concern' => 'Moderate and high', 'high' => 'High', 'moderate' => 'Moderate', 'low' => 'Low', 'all' => 'All students'], $level, ['class' => 'input select', 'data-autosubmit' => ''])) ?>
-      <?= field('Review', select('review', ['pending' => 'Pending', 'reviewed' => 'Reviewed', 'action_planned' => 'Action planned'], $review ?: null, ['class' => 'input select', 'data-autosubmit' => ''], 'Any status')) ?>
-      <noscript><button class="btn btn-ghost">Filter</button></noscript>
+<section class="card flush support-card">
+  <div class="card-header support-head">
+    <div class="support-title">
+      <h2>Students to review</h2>
+      <span class="badge badge-neutral"><?= count($list) ?></span>
+    </div>
+    <form method="get" class="support-filters">
+      <?= field('Level', select('level', ['concern' => 'Moderate and high', 'high' => 'High', 'moderate' => 'Moderate', 'low' => 'Low', 'all' => 'All students'], $level, ['class' => 'input select input-sm', 'data-autosubmit' => '']), '', 'field-inline') ?>
+      <?= field('Review', select('review', ['pending' => 'Pending', 'reviewed' => 'Reviewed', 'action_planned' => 'Action planned'], $review ?: null, ['class' => 'input select input-sm', 'data-autosubmit' => ''], 'Any status'), '', 'field-inline') ?>
+      <noscript><button class="btn btn-ghost btn-sm">Filter</button></noscript>
     </form>
-    <?php if (!$list): ?>
-      <div class="card"><?= empty_state('volunteer_activism', 'No students match', 'Try a different filter.') ?></div>
-    <?php else: ?>
-      <div class="table-wrap">
-        <table class="table">
-          <thead><tr><th>Student</th><th>Level</th><th class="num">Score</th><th>Main indicator</th><th>Review</th><th></th></tr></thead>
-          <tbody>
-          <?php foreach ($list as $sid => $r): $n = $names[$sid] ?? ['name' => '?', 'registration_number' => '', 'program' => '']; ?>
-            <tr>
-              <td><div class="cell-user"><?= avatar($n['name'], 'sm', student_user_id((int)$n['id'])) ?><span><?= e($n['name']) ?><small class="mono"><?= e($n['registration_number']) ?> · <?= e($n['program']) ?></small></span></div></td>
-              <td><?= risk_badge($r) ?></td>
-              <td class="num"><?= (int)$r['risk_score'] ?></td>
-              <td class="small"><?= e($r['indicators'][0]['label'] ?? 'No indicators') ?><?= count($r['indicators']) > 1 ? ' <span class="muted">+' . (count($r['indicators']) - 1) . ' more</span>' : '' ?></td>
-              <td><?= status_badge($r['review_status']) ?></td>
-              <td class="text-right"><a class="btn btn-<?= $selected === $sid ? 'primary' : 'ghost' ?> btn-sm" href="<?= e(query_with(['student' => $sid])) ?>#detail">Details</a></td>
-            </tr>
-          <?php endforeach; ?>
-          </tbody>
-        </table>
-      </div>
-    <?php endif; ?>
   </div>
+  <?php if (!$list): ?>
+    <?= empty_state('volunteer_activism', 'No students match', 'Try a different level or review status.') ?>
+  <?php else: ?>
+    <div class="table-wrap">
+      <table class="table support-table">
+        <thead><tr><th>Student</th><th>Level</th><th class="num">Score</th><th>Main indicator</th><th>Review</th><th><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody>
+        <?php foreach ($list as $sid => $r): $n = $names[$sid] ?? ['id' => 0, 'name' => '?', 'registration_number' => '', 'program' => ''];
+            $more = count($r['indicators']) - 1; $tone = $levelTone($r['risk_level']); ?>
+          <tr class="<?= $selected === $sid ? 'is-selected' : '' ?>">
+            <td><div class="cell-user"><?= avatar($n['name'], 'sm', student_user_id((int)$n['id'])) ?><span><strong><?= e($n['name']) ?></strong><small class="mono"><?= e($n['registration_number']) ?><?= $n['program'] ? ' · ' . e($n['program']) : '' ?></small></span></div></td>
+            <td><?= risk_badge($r) ?></td>
+            <td class="num" data-sort="<?= (int)$r['risk_score'] ?>"><span class="score-meter is-<?= e($tone) ?>"><strong><?= (int)$r['risk_score'] ?></strong><span class="score-track"><span style="width: <?= max(4, min(100, (int)$r['risk_score'])) ?>%"></span></span></span></td>
+            <td><span class="indicator-cell"><span class="indicator-text"><?= e($r['indicators'][0]['label'] ?? 'No indicators') ?></span><?php if ($more > 0): ?><span class="indicator-more" title="<?= e(implode("\n", array_column(array_slice($r['indicators'], 1), 'label'))) ?>">+<?= $more ?> more</span><?php endif; ?></span></td>
+            <td><?= status_badge($r['review_status']) ?></td>
+            <td class="text-right"><a class="btn btn-<?= $selected === $sid ? 'primary' : 'secondary' ?> btn-sm" href="<?= e(query_with(['student' => $sid])) ?>" data-drawer-link>Details <?= icon('chevron_right') ?></a></td>
+          </tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+  <?php endif; ?>
+  <p class="support-note"><?= icon('info') ?> Rule-based indicators — not AI, and not a judgement of the student. Students never see their score.</p>
+</section>
 
-  <div id="detail">
-    <?php if ($detail): $n = $names[$selected]; ?>
-      <?php card_start($n['name'], risk_badge($detail)); ?>
-        <p class="small muted">Assessed <?= e(fmt_date($detail['assessment_date'])) ?> · score <?= (int)$detail['risk_score'] ?>/100</p>
-        <ul class="list mt">
-          <?php foreach ($detail['indicators'] as $i): ?>
-            <li><span class="list-icon tone-<?= $i['points'] >= 20 ? 'danger' : 'warning' ?>"><?= icon(str_starts_with($i['code'], 'attendance') ? 'fact_check' : (str_starts_with($i['code'], 'assign') ? 'assignment_late' : 'trending_down')) ?></span>
-              <div class="list-body"><span><?= e($i['label']) ?></span><span class="list-meta">+<?= (int)$i['points'] ?> points</span></div></li>
-          <?php endforeach; ?>
-          <?php if (!$detail['indicators']): ?><li class="muted">No indicators triggered.</li><?php endif; ?>
-        </ul>
-        <?php if ($detail['review_note']): ?>
-          <div class="alert alert-primary mt"><?= icon('edit_note') ?><span><strong><?= e(status_label($detail['review_status'])) ?></strong> by <?= e($detail['reviewer_name'] ?? '—') ?> · <?= e(fmt_date($detail['reviewed_at'])) ?><br><?= e($detail['review_note']) ?></span></div>
-        <?php endif; ?>
-        <form method="post" class="form mt">
-          <?= csrf_field() ?><input type="hidden" name="student_id" value="<?= $selected ?>">
-          <?= field('Outcome', select('review_status', ['reviewed' => 'Reviewed — no action needed', 'action_planned' => 'Action planned'], $detail['review_status'] === 'pending' ? 'action_planned' : $detail['review_status'], ['class' => 'input select'])) ?>
-          <?= field('Follow-up note', textarea('review_note', $detail['review_note'] ?? '', ['rows' => 3, 'required' => true, 'maxlength' => 2000, 'placeholder' => 'e.g. Met the student; agreed on weekly check-ins.'])) ?>
-          <div class="form-actions"><button class="btn btn-primary">Save review</button></div>
-        </form>
-      <?php card_end(); ?>
-    <?php else: ?>
-      <?php card_start('How indicators are calculated'); ?>
-        <ul class="list small">
-          <li><div class="list-body">Overall attendance below <?= e(num($cfg['attendance_threshold'])) ?>%: <strong>+25</strong> (+40 if more than 15 points below)</div></li>
-          <li><div class="list-body">Each course below the attendance minimum: <strong>+5</strong> (up to +15)</div></li>
-          <li><div class="list-body">Average published marks below <?= e(num($cfg['marks_threshold'])) ?>%: <strong>+25</strong></div></li>
-          <li><div class="list-body">Below the pass mark in two or more courses: <strong>+15</strong></div></li>
-          <li><div class="list-body"><?= (int)$cfg['missed_assignments'] ?>+ assignments missed after the deadline: <strong>+20</strong> (one missed: +8)</div></li>
-          <li><div class="list-body">Recent marks <?= e(num($cfg['decline_points'])) ?>+ points lower than earlier ones: <strong>+15</strong></div></li>
-        </ul>
-        <p class="small muted mt">Moderate from <?= e(num($cfg['moderate_score'], 0)) ?> points, high from <?= e(num($cfg['high_score'], 0)) ?>. Administrators can change these thresholds in Settings.</p>
-      <?php card_end(); ?>
+<?php if ($detail): $n = $names[$selected]; $tone = $levelTone($detail['risk_level']); ?>
+  <div class="support-detail" data-dialog="" data-dialog-drawer data-dialog-open data-dialog-icon="person_search"
+       data-dialog-title="Student review" data-dialog-close-url="<?= e(query_with(['student' => null])) ?>">
+    <div class="detail-summary">
+      <?= avatar($n['name'], 'lg', student_user_id((int)$n['id'])) ?>
+      <div class="detail-who">
+        <strong><?= e($n['name']) ?></strong>
+        <small class="mono"><?= e($n['registration_number']) ?><?= $n['program'] ? ' · ' . e($n['program']) : '' ?></small>
+        <span class="detail-badges"><?= risk_badge($detail) ?> <?= status_badge($detail['review_status']) ?></span>
+      </div>
+      <span class="ring detail-score is-<?= e($tone) ?>" style="--p: <?= max(0, min(100, (int)$detail['risk_score'])) ?>" title="Indicator score out of 100"><span><?= (int)$detail['risk_score'] ?></span></span>
+    </div>
+    <p class="detail-meta"><?= icon('event') ?> Assessed <?= e(fmt_date($detail['assessment_date'])) ?></p>
+
+    <h3 class="detail-heading">Why this student was flagged</h3>
+    <ul class="detail-indicators">
+      <?php foreach ($detail['indicators'] as $i): ?>
+        <li><span class="list-icon tone-<?= $i['points'] >= 20 ? 'danger' : 'warning' ?>"><?= icon($indicatorIcon($i['code'])) ?></span>
+          <span class="detail-indicator-label"><?= e($i['label']) ?></span><span class="detail-points">+<?= (int)$i['points'] ?></span></li>
+      <?php endforeach; ?>
+      <?php if (!$detail['indicators']): ?><li class="muted">No indicators triggered.</li><?php endif; ?>
+    </ul>
+
+    <?php if ($detail['review_note']): ?>
+      <h3 class="detail-heading">Latest review</h3>
+      <div class="detail-review"><span class="detail-review-by"><?= icon('edit_note') ?> <strong><?= e(status_label($detail['review_status'])) ?></strong> by <?= e($detail['reviewer_name'] ?? '—') ?> · <?= e(fmt_date($detail['reviewed_at'])) ?></span>
+        <p><?= e($detail['review_note']) ?></p></div>
     <?php endif; ?>
+
+    <h3 class="detail-heading"><?= $detail['review_note'] ? 'Update the review' : 'Record a review' ?></h3>
+    <form method="post" class="form">
+      <?= csrf_field() ?><input type="hidden" name="student_id" value="<?= $selected ?>">
+      <?= field('Outcome', select('review_status', ['reviewed' => 'Reviewed — no action needed', 'action_planned' => 'Action planned'], $detail['review_status'] === 'pending' ? 'action_planned' : $detail['review_status'], ['class' => 'input select'])) ?>
+      <?= field('Follow-up note', textarea('review_note', $detail['review_note'] ?? '', ['rows' => 4, 'required' => true, 'maxlength' => 2000, 'placeholder' => 'e.g. Met the student; agreed on weekly check-ins.']), 'Visible to staff only.') ?>
+      <div class="form-actions"><button class="btn btn-primary"><?= icon('check') ?> Save review</button></div>
+    </form>
   </div>
+<?php endif; ?>
+
+<div class="support-rules" data-dialog="How it works" data-dialog-icon="help" data-dialog-secondary data-dialog-title="How indicators are calculated">
+  <div class="alert alert-info"><?= icon('info') ?><span>These indicators are calculated by fixed, configurable rules — not by AI and not as a judgement of the student. Use them to start a supportive conversation. Students do not see their score.</span></div>
+  <ul class="rules-list">
+    <li><span>Overall attendance below <?= e(num($cfg['attendance_threshold'])) ?>%</span><strong>+25</strong><small>+40 if more than 15 points below</small></li>
+    <li><span>Each course below the attendance minimum</span><strong>+5</strong><small>up to +15</small></li>
+    <li><span>Average published marks below <?= e(num($cfg['marks_threshold'])) ?>%</span><strong>+25</strong></li>
+    <li><span>Below the pass mark in two or more courses</span><strong>+15</strong></li>
+    <li><span><?= (int)$cfg['missed_assignments'] ?>+ assignments missed after the deadline</span><strong>+20</strong><small>one missed: +8</small></li>
+    <li><span>Recent marks <?= e(num($cfg['decline_points'])) ?>+ points lower than earlier ones</span><strong>+15</strong></li>
+  </ul>
+  <p class="small muted">Moderate from <?= e(num($cfg['moderate_score'], 0)) ?> points, high from <?= e(num($cfg['high_score'], 0)) ?>.<?= $user['role'] === 'admin' ? ' Change these thresholds in Settings.' : ' Administrators can change these thresholds.' ?></p>
 </div>
 <?php layout_end();

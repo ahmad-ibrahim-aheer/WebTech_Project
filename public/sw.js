@@ -7,7 +7,7 @@
  *
  * Change VERSION whenever this file or the precached files change.
  */
-const VERSION = 'campusone-v1';
+const VERSION = 'campusone-v3';
 const SHELL = VERSION + '-shell';
 const ASSETS = VERSION + '-assets';
 const PRECACHE = [

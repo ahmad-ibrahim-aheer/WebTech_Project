@@ -95,14 +95,14 @@ layout_start('Departments & Sessions', ['subtitle' => 'Academic structure of the
   </div>
 
   <div class="stack">
-    <?php card_start('Add department'); ?>
+    <?php card_start('Add department', '', '', 'data-dialog="Add department" data-dialog-icon="account_tree"'); ?>
       <form method="post" class="form"><?= csrf_field() ?><input type="hidden" name="action" value="department">
         <?= field('Name', input('name', '', 'text', ['required' => true, 'placeholder' => 'Department of Physics'])) ?>
         <?= field('Code', input('code', '', 'text', ['required' => true, 'maxlength' => 10, 'placeholder' => 'PHY'])) ?>
         <div class="form-actions"><button class="btn btn-primary">Add department</button></div>
       </form>
     <?php card_end(); ?>
-    <?php card_start('Add program'); ?>
+    <?php card_start('Add program', '', '', 'data-dialog="Add program" data-dialog-icon="school" data-dialog-secondary'); ?>
       <form method="post" class="form"><?= csrf_field() ?><input type="hidden" name="action" value="program">
         <?= field('Name', input('name', '', 'text', ['required' => true, 'placeholder' => 'BS Physics'])) ?>
         <div class="form-grid">
@@ -112,7 +112,7 @@ layout_start('Departments & Sessions', ['subtitle' => 'Academic structure of the
         <div class="form-actions"><button class="btn btn-primary">Add program</button></div>
       </form>
     <?php card_end(); ?>
-    <?php card_start('Add session'); ?>
+    <?php card_start('Add session', '', '', 'data-dialog="Add session" data-dialog-icon="event_note" data-dialog-secondary'); ?>
       <form method="post" class="form"><?= csrf_field() ?><input type="hidden" name="action" value="session">
         <?= field('Name', input('name', '', 'text', ['required' => true, 'placeholder' => 'Spring 2027'])) ?>
         <div class="form-grid">

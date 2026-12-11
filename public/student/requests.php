@@ -137,7 +137,7 @@ layout_start('Requests & Complaints', ['subtitle' => 'Submit academic requests o
     <?php endif; ?>
   <?php card_end(); ?>
 
-  <?php card_start('New request or complaint'); ?>
+  <?php card_start('New request or complaint', '', '', 'data-dialog="New request" data-dialog-icon="support_agent"'); ?>
     <form method="post" enctype="multipart/form-data" class="form">
       <?= csrf_field() ?>
       <?= field('Type', select('kind', ['request' => 'Request', 'complaint' => 'Complaint'], $presetKind, ['class' => 'input select'])) ?>

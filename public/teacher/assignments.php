@@ -95,7 +95,7 @@ layout_start('Assignments', ['subtitle' => 'Create assignments, track submission
     <?php endif; ?>
   </div>
 
-  <div>
+  <div data-dialog="New assignment" data-dialog-icon="add_task">
     <?php card_start('New assignment'); ?>
       <form method="post" enctype="multipart/form-data" class="form">
         <?= csrf_field() ?>

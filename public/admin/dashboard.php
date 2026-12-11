@@ -46,9 +46,9 @@ layout_start('Dashboard', ['subtitle' => $sessionName . ' · ' . date('l, d F Y'
     <div class="grid cols-2">
       <?php card_start('Academic support indicators', '<a class="btn btn-ghost btn-sm" href="' . e(url('support.php')) . '">Review</a>'); ?>
         <?= donut_chart([
-            ['label' => 'Low concern', 'value' => $riskCounts['low'] ?? 0, 'color' => '#16A34A'],
-            ['label' => 'Moderate concern', 'value' => $riskCounts['moderate'] ?? 0, 'color' => '#F59E0B'],
-            ['label' => 'High concern', 'value' => $riskCounts['high'] ?? 0, 'color' => '#EF4444'],
+            ['label' => 'Low concern', 'value' => $riskCounts['low'] ?? 0, 'color' => tone_color('success')],
+            ['label' => 'Moderate concern', 'value' => $riskCounts['moderate'] ?? 0, 'color' => tone_color('warning')],
+            ['label' => 'High concern', 'value' => $riskCounts['high'] ?? 0, 'color' => tone_color('danger')],
         ]) ?>
       <?php card_end(); ?>
       <?php card_start('Students by department'); ?>
@@ -76,7 +76,8 @@ layout_start('Dashboard', ['subtitle' => $sessionName . ' · ' . date('l, d F Y'
       </ul>
     <?php card_end(); ?>
     <?php card_start('Requests by status'); ?>
-      <?= donut_chart(array_map(fn($r) => ['label' => status_label($r['status']), 'value' => (int)$r['n']], $requestStatus)) ?>
+      <?php $statusColors = ['submitted' => '#3E63DD', 'under_review' => '#E59A0B', 'more_info' => '#B6A9F6', 'approved' => '#16A34A', 'rejected' => '#E5484D', 'resolved' => '#6247D4']; ?>
+      <?= donut_chart(array_map(fn($r) => ['label' => status_label($r['status']), 'value' => (int)$r['n'], 'color' => $statusColors[$r['status']] ?? null], $requestStatus)) ?>
     <?php card_end(); ?>
     <?php card_start('Upcoming events', '<a class="btn btn-ghost btn-sm" href="' . e(url('events.php')) . '">Manage</a>'); ?>
       <ul class="list">
