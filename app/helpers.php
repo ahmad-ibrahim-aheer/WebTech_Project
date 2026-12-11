@@ -311,7 +311,7 @@ function send_security_headers(): void
     header('X-Frame-Options: DENY');
     header('Referrer-Policy: same-origin');
     header("Content-Security-Policy: default-src 'self'; img-src 'self' data:; "
-        . "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
+        . "style-src 'self' 'unsafe-inline'; font-src 'self'; "
         . "script-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'");
 }
 

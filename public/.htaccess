@@ -9,6 +9,7 @@ DirectoryIndex index.php
 
 # Progressive web app: manifest type, and always re-check the service worker so updates reach users.
 AddType application/manifest+json .webmanifest
+AddType font/woff2 .woff2
 <IfModule mod_headers.c>
   <Files "sw.js">
     Header set Cache-Control "no-cache"

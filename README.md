@@ -79,6 +79,7 @@ The demo data has 30 students in three programs, 8 teachers, 14 courses, 14 week
 - Every form has a CSRF token. The JSON API requires an `X-CSRF-Token` header for any request that changes data.
 - All SQL uses PDO prepared statements, and all output is escaped with `htmlspecialchars`.
 - A strict Content-Security-Policy is sent (no inline scripts), along with `X-Frame-Options: DENY` and `nosniff`.
+- Fonts and icons are self-hosted in `public/assets/fonts/` (licences in `LICENSES.txt` there), so pages load nothing from third-party servers.
 - Identity always comes from the session. Each page checks the role and ownership, so a student can only see their own records and a teacher only their own courses.
 - Uploads are checked against an extension allow-list, the file's real MIME type and a 5 MB limit. They get random names, are stored outside the web root, and are served only through `download.php` after a permission check.
 - Logins, data changes, grade changes and status changes are recorded in the audit log.
