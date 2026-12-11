@@ -104,7 +104,7 @@ layout_start($course['course_code'] . ' · ' . $course['title'], ['subtitle' => 
         <tbody>
         <?php foreach ($students as $s): $a = $att[(int)$s['id']] ?? null; $m = $marks[(int)$s['id']] ?? null; ?>
           <tr>
-            <td><div class="cell-user"><?= avatar($s['name'], 'sm') ?><span><a href="<?= e(url('admin/students.php?id=' . $s['id'])) ?>"><?= e($s['name']) ?></a><small class="mono"><?= e($s['registration_number']) ?></small></span></div></td>
+            <td><div class="cell-user"><?= avatar($s['name'], 'sm', (int)$s['user_id']) ?><span><a href="<?= e(url('admin/students.php?id=' . $s['id'])) ?>"><?= e($s['name']) ?></a><small class="mono"><?= e($s['registration_number']) ?></small></span></div></td>
             <td><?= $a ? badge(num($a['percent']) . '%', attendance_tone($a['percent'])) : '—' ?></td>
             <td><?= $m ? badge(num($m['percent']) . '%', marks_tone($m['percent'])) : '—' ?></td>
             <td class="text-right"><form method="post" data-confirm="Remove <?= e($s['name']) ?> from this course?"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $cid ?>"><input type="hidden" name="action" value="unenroll"><input type="hidden" name="student_id" value="<?= (int)$s['id'] ?>">

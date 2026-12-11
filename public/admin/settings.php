@@ -56,7 +56,7 @@ layout_start('Settings', ['subtitle' => 'Academic support rules and system statu
 
   <div class="stack">
     <?php card_start('AI assistant'); ?>
-      <dl class="kv">
+      <dl class="kv kv-stacked">
         <dt>Status</dt><dd><?= ai_enabled() ? badge('Connected', 'success') : badge('Records-only mode', 'warning') ?></dd>
         <dt>Model</dt><dd class="mono"><?= e(config('ai.model')) ?></dd>
         <dt>Effort</dt><dd><?= e(config('ai.effort')) ?></dd>
@@ -66,7 +66,7 @@ layout_start('Settings', ['subtitle' => 'Academic support rules and system statu
           : 'No API key is configured, so the assistant answers from academic records with built-in rules. Set the ANTHROPIC_API_KEY environment variable, or ai.api_key in config/config.local.php, to enable full answers.' ?></p>
     <?php card_end(); ?>
     <?php card_start('System'); ?>
-      <dl class="kv">
+      <dl class="kv kv-stacked">
         <dt>PHP</dt><dd><?= e(PHP_VERSION) ?></dd>
         <dt>Database</dt><dd><?= e($dbInfo) ?></dd>
         <dt>Time zone</dt><dd><?= e(date_default_timezone_get()) ?></dd>

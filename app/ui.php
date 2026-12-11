@@ -61,9 +61,18 @@ function marks_tone(float $percent): string
     return $percent >= 70 ? 'success' : ($percent >= 50 ? 'warning' : 'danger');
 }
 
-function avatar(string $name, string $size = ''): string
+/**
+ * Round avatar: the user's photo when they have one and the viewer may see it, otherwise their initials.
+ * Pass the person's users.id as $userId to enable the photo.
+ */
+function avatar(string $name, string $size = '', ?int $userId = null): string
 {
     $hue = abs(crc32($name)) % 4;
+    $photo = $userId ? (avatar_photos()[$userId] ?? null) : null;
+    if ($photo && can_view_avatar(current_user(), $userId, $photo['role'])) {
+        $src = url('avatar.php?u=' . $userId . '&v=' . substr(md5($photo['path']), 0, 10));
+        return '<span class="avatar has-photo ' . e($size) . '" aria-hidden="true"><img src="' . e($src) . '" alt="" loading="lazy" decoding="async"></span>';
+    }
     return '<span class="avatar avatar-' . $hue . ' ' . e($size) . '" aria-hidden="true">' . e(initials($name)) . '</span>';
 }
 
@@ -160,7 +169,7 @@ function line_chart(array $points, string $suffix = '%', float $max = 100, strin
     }
     $line = implode(' ', array_map(fn($c) => $c[0] . ',' . $c[1], $coords));
     $area = $coords[0][0] . ',' . ($h - $padBottom) . ' ' . $line . ' ' . end($coords)[0] . ',' . ($h - $padBottom);
-    $svg .= '<polygon points="' . $area . '" class="area"/><polyline points="' . $line . '" class="line"/>';
+    $svg .= '<polygon points="' . $area . '" class="area"/><path d="M' . str_replace(' ', ' L', $line) . '" class="line" pathLength="1"/>';
     foreach ($coords as $i => [$x, $y, $p]) {
         $svg .= '<circle cx="' . $x . '" cy="' . $y . '" r="4.5" class="dot"><title>' . e($p['label'] . ': ' . num($p['value']) . $suffix) . '</title></circle>'
             . '<text x="' . $x . '" y="' . ($y - 10) . '" class="point-label" text-anchor="middle">' . e(num($p['value'], 0)) . '</text>'

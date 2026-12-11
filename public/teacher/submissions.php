@@ -72,7 +72,7 @@ layout_start($assignment['title'], ['subtitle' => $assignment['course_code'] . '
   <?php foreach ($rows as $r): ?>
     <div class="card">
       <div class="row between">
-        <div class="cell-user"><?= avatar($r['name'], 'sm') ?><span><strong><?= e($r['name']) ?></strong><small class="mono"><?= e($r['registration_number']) ?></small></span></div>
+        <div class="cell-user"><?= avatar($r['name'], 'sm', student_user_id((int)$r['student_id'])) ?><span><strong><?= e($r['name']) ?></strong><small class="mono"><?= e($r['registration_number']) ?></small></span></div>
         <div class="row">
           <?php if ($r['submission_id']): ?>
             <span class="small muted"><?= e(fmt_datetime($r['submitted_at'])) ?><?= (int)$r['attempts'] > 1 ? ' · attempt ' . (int)$r['attempts'] : '' ?></span>

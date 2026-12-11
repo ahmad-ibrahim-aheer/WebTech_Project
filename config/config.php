@@ -39,6 +39,8 @@ return [
 
     'uploads' => [
         'max_bytes'  => 5 * 1024 * 1024,
+        // Profile photos: JPEG, PNG or WebP, resized to 256 × 256 when the GD extension is enabled.
+        'avatar_max_bytes' => 2 * 1024 * 1024,
         'extensions' => ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'zip', 'txt', 'png', 'jpg', 'jpeg'],
     ],
 

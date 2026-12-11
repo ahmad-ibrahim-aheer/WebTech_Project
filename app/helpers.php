@@ -418,6 +418,113 @@ function store_upload(string $field, string $folder, bool $required = false): ?a
     return ['path' => $folder . '/' . $stored, 'name' => mb_substr($original, 0, 200)];
 }
 
+/* ------------------------------------------------------ Profile photos */
+
+/**
+ * Validates an uploaded profile photo and stores it under storage/uploads/avatars.
+ * With the GD extension the photo is centre-cropped and re-encoded as a 256 × 256 JPEG, which also
+ * strips camera metadata such as GPS location. Returns the relative storage path.
+ */
+function store_avatar(string $field): string
+{
+    $file = $_FILES[$field] ?? null;
+    ensure($file && ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE, 'Choose a photo to upload.');
+    ensure(!is_array($file['name']), 'Upload one photo at a time.');
+    ensure($file['error'] === UPLOAD_ERR_OK, in_array($file['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)
+        ? 'The photo is too large.' : 'The photo could not be uploaded. Please try again.');
+    $max = (int)config('uploads.avatar_max_bytes', 2 * 1024 * 1024);
+    ensure($file['size'] > 0 && $file['size'] <= $max, 'Photos must be smaller than ' . format_bytes($max) . '.');
+
+    $types = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']) ?: '';
+    ensure(isset($types[$mime]), 'Use a JPG, PNG or WebP image.');
+    $size = @getimagesize($file['tmp_name']);
+    ensure($size !== false && $size[0] >= 64 && $size[1] >= 64, 'The image could not be read, or it is smaller than 64 × 64 pixels.');
+    ensure($size[0] <= 4000 && $size[1] <= 4000, 'Use an image no larger than 4000 × 4000 pixels.');
+
+    $dir = STORAGE_PATH . '/uploads/avatars';
+    if (!is_dir($dir)) {
+        mkdir($dir, 0775, true);
+    }
+    $name = bin2hex(random_bytes(16));
+
+    if (function_exists('imagecreatefromstring') && function_exists('imagejpeg')) {
+        $src = @imagecreatefromstring((string)file_get_contents($file['tmp_name']));
+        ensure($src !== false, 'The image could not be read. Try another photo.');
+        $w = imagesx($src);
+        $h = imagesy($src);
+        $side = min($w, $h);
+        $out = imagecreatetruecolor(256, 256);
+        imagefill($out, 0, 0, imagecolorallocate($out, 255, 255, 255)); // transparent PNGs get a white background
+        imagecopyresampled($out, $src, 0, 0, (int)(($w - $side) / 2), (int)(($h - $side) / 2), 256, 256, $side, $side);
+        $ok = imagejpeg($out, $dir . '/' . $name . '.jpg', 88);
+        imagedestroy($src);
+        imagedestroy($out);
+        ensure($ok, 'The photo could not be saved.');
+        return 'avatars/' . $name . '.jpg';
+    }
+
+    // Without GD the validated original is kept; the browser crops it to a circle.
+    $stored = $name . '.' . $types[$mime];
+    ensure(move_uploaded_file($file['tmp_name'], $dir . '/' . $stored), 'The photo could not be saved.');
+    return 'avatars/' . $stored;
+}
+
+/** Removes a stored profile photo file. Only paths inside storage/uploads/avatars are touched. */
+function delete_avatar_file(?string $path): void
+{
+    if (!$path || !preg_match('~^avatars/[a-f0-9]{32}\.(jpg|png|webp)$~', $path)) {
+        return;
+    }
+    $file = STORAGE_PATH . '/uploads/' . $path;
+    if (is_file($file)) {
+        unlink($file);
+    }
+}
+
+/** User id => ['path' => ..., 'role' => ...] for every user with a photo. Loaded once per request. */
+function avatar_photos(): array
+{
+    static $map = null;
+    if ($map === null) {
+        $map = [];
+        try {
+            foreach (db_all('SELECT u.id, u.avatar_path, r.name AS role FROM users u JOIN roles r ON r.id = u.role_id WHERE u.avatar_path IS NOT NULL') as $row) {
+                $map[(int)$row['id']] = ['path' => $row['avatar_path'], 'role' => $row['role']];
+            }
+        } catch (Throwable $e) {
+            // column not added yet
+        }
+    }
+    return $map;
+}
+
+/** users.id for a students.id, for lists that only carry the student id. Only students with a photo are loaded. */
+function student_user_id(int $studentId): ?int
+{
+    static $map = null;
+    if ($map === null) {
+        $map = [];
+        try {
+            foreach (db_all('SELECT s.id, s.user_id FROM students s JOIN users u ON u.id = s.user_id WHERE u.avatar_path IS NOT NULL') as $row) {
+                $map[(int)$row['id']] = (int)$row['user_id'];
+            }
+        } catch (Throwable $e) {
+            // column not added yet
+        }
+    }
+    return $map[$studentId] ?? null;
+}
+
+/** Students see their own photo and staff photos; teachers and admins see everyone's. */
+function can_view_avatar(?array $viewer, int $ownerId, string $ownerRole): bool
+{
+    if (!$viewer) {
+        return false;
+    }
+    return (int)$viewer['id'] === $ownerId || in_array($viewer['role'], ['teacher', 'admin'], true) || in_array($ownerRole, ['teacher', 'admin'], true);
+}
+
 /* ---------------------------------------------------------- Pagination */
 
 function paginate(int $total, int $perPage = 20): array

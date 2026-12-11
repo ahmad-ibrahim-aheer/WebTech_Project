@@ -50,6 +50,7 @@ function seed_all(callable $log): void
     foreach ([
         'risk_attendance_threshold' => '75', 'risk_marks_threshold' => '50', 'risk_missed_assignments' => '2',
         'risk_decline_points' => '15', 'risk_moderate_score' => '30', 'risk_high_score' => '60',
+        'schema_version' => (string)SCHEMA_VERSION,
     ] as $k => $v) {
         db_insert('settings', ['setting_key' => $k, 'setting_value' => $v]);
     }

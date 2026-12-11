@@ -7,6 +7,65 @@
     var el = document.querySelector('meta[name="' + name + '"]');
     return el ? el.getAttribute('content') : '';
   };
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ------------------------------------------------- Page loader
+     The animated logo covers the page until it is ready, and comes back while the next page loads. */
+  var loader = document.querySelector('[data-page-loader]');
+  var showTimer = null;
+  var safetyTimer = null;
+  var hideLoader = function () {
+    clearTimeout(showTimer);
+    clearTimeout(safetyTimer);
+    if (loader) loader.classList.remove('is-initial', 'is-active');
+  };
+  var showLoader = function () {
+    if (!loader) return;
+    clearTimeout(showTimer);
+    // A short delay keeps very fast navigations from flashing the loader.
+    showTimer = setTimeout(function () { loader.classList.add('is-active'); }, 120);
+    safetyTimer = setTimeout(hideLoader, 10000);
+  };
+  (function revealWhenReady() {
+    var done = false;
+    var finish = function () {
+      if (done) return;
+      done = true;
+      requestAnimationFrame(hideLoader);
+    };
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(finish);
+    setTimeout(finish, 700); // never wait long for icon fonts
+  })();
+  // Coming back with the Back button shows the cached page, which must not keep the loader up.
+  window.addEventListener('pageshow', function (event) { if (event.persisted) hideLoader(); });
+
+  var leadsToNewPage = function (link, event) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
+    if ((link.target && link.target !== '_self') || link.hasAttribute('download') || link.hasAttribute('data-no-loader')) return false;
+    var href = link.getAttribute('href') || '';
+    if (href === '' || href.charAt(0) === '#') return false;
+    var url = new URL(link.href, location.href);
+    if (url.origin !== location.origin) return false;
+    if (url.pathname === location.pathname && url.search === location.search && url.hash) return false;
+    if (/\/(download|avatar)\.php$/.test(url.pathname) || url.searchParams.has('export')) return false;
+    return true;
+  };
+  document.addEventListener('click', function (event) {
+    var link = event.target.closest('a[href]');
+    if (link && leadsToNewPage(link, event)) showLoader();
+  });
+  document.addEventListener('submit', function (event) {
+    var form = event.target;
+    if (event.defaultPrevented || form.hasAttribute('data-no-loader') || (form.target && form.target !== '_self')) return;
+    showLoader();
+  });
+
+  /* Smoothly remove an alert. */
+  var leave = function (el) {
+    if (!el || el.classList.contains('is-leaving')) return;
+    el.classList.add('is-leaving');
+    setTimeout(function () { el.remove(); }, reduceMotion ? 0 : 220);
+  };
 
   document.addEventListener('click', function (event) {
     var target = event.target;
@@ -41,7 +100,7 @@
     // Dismiss alerts
     var dismiss = target.closest('[data-dismiss]');
     if (dismiss) {
-      dismiss.closest('.alert').remove();
+      leave(dismiss.closest('.alert'));
       return;
     }
 
@@ -112,14 +171,92 @@
   }
   document.addEventListener('change', function (event) {
     if (event.target.matches('input[data-attendance]')) updateAttendanceCount();
-    if (event.target.matches('select[data-autosubmit], input[data-autosubmit]')) event.target.form.submit();
+    if (event.target.matches('select[data-autosubmit], input[data-autosubmit]')) {
+      var f = event.target.form;
+      // requestSubmit fires the submit event, so the page loader shows; older browsers fall back to submit().
+      if (f.requestSubmit) f.requestSubmit(); else f.submit();
+    }
   });
   updateAttendanceCount();
 
   // Auto-hide success messages
   setTimeout(function () {
-    document.querySelectorAll('.flash-stack .alert-success').forEach(function (a) { a.remove(); });
+    document.querySelectorAll('.flash-stack .alert-success').forEach(leave);
   }, 6000);
+
+  /* ------------------------------------------ Numbers count up */
+  if (!reduceMotion) {
+    document.querySelectorAll('.stat-value, .big-number, .donut-hole strong').forEach(function (el) {
+      var text = el.textContent.trim();
+      var m = text.match(/^(\d+(?:\.\d+)?)(%?)$/);
+      if (!m || parseFloat(m[1]) === 0) return;
+      var target = parseFloat(m[1]);
+      var decimals = (m[1].split('.')[1] || '').length;
+      var start = null;
+      var frame = function (t) {
+        if (start === null) start = t;
+        var p = Math.min(1, (t - start) / 900);
+        var eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = p < 1 ? (target * eased).toFixed(decimals) + m[2] : text;
+        if (p < 1) requestAnimationFrame(frame);
+      };
+      el.textContent = (0).toFixed(decimals) + m[2];
+      requestAnimationFrame(frame);
+    });
+  }
+
+  /* -------------------------------------------------------- PWA */
+  var base = meta('base-url');
+  var secure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  if ('serviceWorker' in navigator && secure) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register(base + '/sw.js', { scope: base + '/' }).catch(function () { /* the site still works without it */ });
+    });
+  }
+
+  // "Install app" buttons appear only when the browser offers installation.
+  var installPrompt = null;
+  var installButtons = document.querySelectorAll('[data-install-app]');
+  window.addEventListener('beforeinstallprompt', function (event) {
+    event.preventDefault();
+    installPrompt = event;
+    installButtons.forEach(function (b) { b.hidden = false; });
+  });
+  window.addEventListener('appinstalled', function () {
+    installPrompt = null;
+    installButtons.forEach(function (b) { b.hidden = true; });
+  });
+  installButtons.forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (!installPrompt) return;
+      installPrompt.prompt();
+      installPrompt.userChoice.finally(function () {
+        installPrompt = null;
+        installButtons.forEach(function (x) { x.hidden = true; });
+      });
+    });
+  });
+
+  // Connection notice
+  var toast = null;
+  var toastTimer = null;
+  var netNotice = function (online) {
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.className = 'net-toast';
+      toast.setAttribute('role', 'status');
+      document.body.appendChild(toast);
+    }
+    clearTimeout(toastTimer);
+    toast.classList.toggle('is-online', online);
+    toast.innerHTML = '<span class="icon material-symbols-outlined" aria-hidden="true">' + (online ? 'wifi' : 'wifi_off') + '</span>'
+      + (online ? 'Back online' : 'You are offline. Pages will load again when the connection returns.');
+    requestAnimationFrame(function () { toast.classList.add('is-visible'); });
+    if (online) toastTimer = setTimeout(function () { toast.classList.remove('is-visible'); }, 3000);
+  };
+  window.addEventListener('offline', function () { netNotice(false); });
+  window.addEventListener('online', function () { netNotice(true); });
+  if (navigator.onLine === false) netNotice(false);
 
   /* ------------------------------------------------------- AI chat */
   var chatForm = document.getElementById('chat-form');

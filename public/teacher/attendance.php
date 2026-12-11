@@ -135,7 +135,7 @@ layout_start('Mark Attendance', ['subtitle' => $course ? $course['course_code'] 
           <tbody>
           <?php foreach ($students as $s): $sid = (int)$s['id']; $value = $current[$sid] ?? ($classSession ? '' : 'present'); $a = $summary[$sid] ?? null; ?>
             <tr>
-              <td><div class="cell-user"><?= avatar($s['name'], 'sm') ?><span><?= e($s['name']) ?><small class="mono"><?= e($s['registration_number']) ?></small></span></div></td>
+              <td><div class="cell-user"><?= avatar($s['name'], 'sm', (int)$s['user_id']) ?><span><?= e($s['name']) ?><small class="mono"><?= e($s['registration_number']) ?></small></span></div></td>
               <td><?= $a ? badge(num($a['percent']) . '%', attendance_tone($a['percent'])) : '<span class="muted">—</span>' ?></td>
               <td>
                 <div class="segmented" role="radiogroup" aria-label="Attendance for <?= e($s['name']) ?>">

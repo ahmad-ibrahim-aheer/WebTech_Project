@@ -88,7 +88,7 @@ layout_start('Academic Support', ['subtitle' => 'Early-warning indicators from a
           <tbody>
           <?php foreach ($list as $sid => $r): $n = $names[$sid] ?? ['name' => '?', 'registration_number' => '', 'program' => '']; ?>
             <tr>
-              <td><div class="cell-user"><?= avatar($n['name'], 'sm') ?><span><?= e($n['name']) ?><small class="mono"><?= e($n['registration_number']) ?> · <?= e($n['program']) ?></small></span></div></td>
+              <td><div class="cell-user"><?= avatar($n['name'], 'sm', student_user_id((int)$n['id'])) ?><span><?= e($n['name']) ?><small class="mono"><?= e($n['registration_number']) ?> · <?= e($n['program']) ?></small></span></div></td>
               <td><?= risk_badge($r) ?></td>
               <td class="num"><?= (int)$r['risk_score'] ?></td>
               <td class="small"><?= e($r['indicators'][0]['label'] ?? 'No indicators') ?><?= count($r['indicators']) > 1 ? ' <span class="muted">+' . (count($r['indicators']) - 1) . ' more</span>' : '' ?></td>

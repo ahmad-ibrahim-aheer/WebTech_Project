@@ -122,6 +122,30 @@ function db_placeholders(array $values): string
     return implode(', ', array_fill(0, max(1, count($values)), '?'));
 }
 
+/** Schema version of database/schema.sql. Raise it when a change needs db_upgrade() for existing installs. */
+const SCHEMA_VERSION = 2;
+
+/**
+ * Brings an older installed database up to SCHEMA_VERSION without reinstalling, so existing data is kept.
+ * Version 2 adds users.avatar_path for profile photos.
+ */
+function db_upgrade(): void
+{
+    if ((int)setting('schema_version', '1') >= SCHEMA_VERSION) {
+        return;
+    }
+    $columns = db_driver() === 'sqlite'
+        ? array_column(db_all('PRAGMA table_info(users)'), 'name')
+        : db_column("SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users'");
+    if (!$columns) {
+        return; // not installed yet
+    }
+    if (!in_array('avatar_path', $columns, true)) {
+        db()->exec('ALTER TABLE users ADD COLUMN avatar_path VARCHAR(255) NULL');
+    }
+    save_setting('schema_version', (string)SCHEMA_VERSION);
+}
+
 /** True when the schema is installed and seeded with at least one user. */
 function db_ready(): bool
 {

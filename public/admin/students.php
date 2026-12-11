@@ -222,7 +222,7 @@ layout_start('Students', ['subtitle' => $total . ' student records',
       <tbody>
       <?php foreach ($rows as $r): ?>
         <tr>
-          <td><div class="cell-user"><?= avatar($r['name'], 'sm') ?><span><?= e($r['name']) ?><small><?= e($r['email']) ?></small></span></div></td>
+          <td><div class="cell-user"><?= avatar($r['name'], 'sm', (int)$r['user_id']) ?><span><?= e($r['name']) ?><small><?= e($r['email']) ?></small></span></div></td>
           <td class="mono"><?= e($r['registration_number']) ?></td>
           <td><?= e($r['program_code']) ?> <span class="small muted"><?= e($r['department_code']) ?></span></td>
           <td class="num"><?= (int)$r['semester'] ?></td>

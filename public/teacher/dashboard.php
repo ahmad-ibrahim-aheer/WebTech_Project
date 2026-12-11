@@ -101,7 +101,7 @@ layout_start('Dashboard', ['subtitle' => date('l, d F Y')]);
         <ul class="list">
           <?php foreach (array_slice($toGrade, 0, 6) as $s): ?>
             <li>
-              <?= avatar($s['student_name'], 'sm') ?>
+              <?= avatar($s['student_name'], 'sm', student_user_id((int)$s['student_id'])) ?>
               <div class="list-body"><span class="list-title"><?= e($s['student_name']) ?></span>
                 <a class="list-meta" href="<?= e(url('teacher/submissions.php?assignment=' . $s['assignment_id'])) ?>"><?= e($s['course_code'] . ' · ' . $s['assignment_title']) ?></a></div>
               <?= status_badge($s['status']) ?>
@@ -122,7 +122,7 @@ layout_start('Dashboard', ['subtitle' => date('l, d F Y')]);
         <ul class="list">
           <?php foreach (array_slice($concerns, 0, 6, true) as $sid => $r): ?>
             <li>
-              <?= avatar($names[$sid] ?? '?', 'sm') ?>
+              <?= avatar($names[$sid] ?? '?', 'sm', student_user_id((int)$sid)) ?>
               <div class="list-body"><span class="list-title"><?= e($names[$sid] ?? '') ?></span><span class="list-meta"><?= e($r['indicators'][0]['label'] ?? '') ?></span></div>
               <?= risk_badge($r) ?>
             </li>

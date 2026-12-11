@@ -36,7 +36,7 @@ if ($id) {
         <tbody>
         <?php foreach ($students as $s): $sid = (int)$s['id']; $a = $att[$sid] ?? null; $m = $marks[$sid] ?? null; ?>
           <tr>
-            <td><div class="cell-user"><?= avatar($s['name'], 'sm') ?><span><?= e($s['name']) ?><small><?= e($s['email']) ?></small></span></div></td>
+            <td><div class="cell-user"><?= avatar($s['name'], 'sm', (int)$s['user_id']) ?><span><?= e($s['name']) ?><small><?= e($s['email']) ?></small></span></div></td>
             <td class="mono"><?= e($s['registration_number']) ?></td>
             <td><?= $a ? badge(num($a['percent']) . '%', attendance_tone($a['percent'])) . ' <span class="small muted">' . $a['attended'] . '/' . $a['total'] . '</span>' : '—' ?></td>
             <td><?= $m ? badge(num($m['percent']) . '% · ' . grade_for($m['percent']), marks_tone($m['percent'])) : '—' ?></td>

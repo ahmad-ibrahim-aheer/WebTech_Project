@@ -38,8 +38,11 @@ send_security_headers();
 start_secure_session();
 
 // Every page except the setup screen needs an installed database.
-if (!defined('SKIP_DB_CHECK') && !db_ready()) {
-    redirect('setup.php');
+if (!defined('SKIP_DB_CHECK')) {
+    if (!db_ready()) {
+        redirect('setup.php');
+    }
+    db_upgrade();
 }
 
 // CSRF protection for every form post (the JSON API checks its own header).

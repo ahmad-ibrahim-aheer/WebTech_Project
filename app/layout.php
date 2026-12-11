@@ -83,9 +83,16 @@ function html_head(string $title, string $bodyClass = ''): void
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?= e($title) ?> — <?= e(config('app_name')) ?></title>
+  <meta name="description" content="<?= e(config('app_name')) ?> — <?= e(config('institution')) ?> smart campus portal for students, faculty and administration.">
   <meta name="theme-color" content="#6247D4">
   <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
   <meta name="base-url" content="<?= e(base_url()) ?>">
+  <link rel="manifest" href="<?= e(url('manifest.webmanifest')) ?>">
+  <meta name="application-name" content="<?= e(config('app_name')) ?>">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="<?= e(config('app_name')) ?>">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="icon" href="<?= e(url('assets/brand/favicon.svg')) ?>" type="image/svg+xml">
   <link rel="alternate icon" href="<?= e(url('assets/brand/favicon.ico')) ?>">
   <link rel="apple-touch-icon" href="<?= e(url('assets/brand/apple-touch-icon.png')) ?>">
@@ -97,7 +104,30 @@ function html_head(string $title, string $bodyClass = ''): void
   <script src="<?= e(asset('js/app.js')) ?>" defer></script>
 </head>
 <body class="<?= e($bodyClass) ?>">
+<div class="page-loader is-initial" data-page-loader aria-hidden="true">
+  <div class="loader-stack">
+    <div class="loader-mark">
+      <svg class="loader-ring" viewBox="0 0 120 120" focusable="false"><circle class="track" cx="60" cy="60" r="54"/><circle class="arc" cx="60" cy="60" r="54"/></svg>
+      <?= brand_mark_svg('loader-logo') ?>
+    </div>
+    <div class="loader-label">Campus<span>One</span><span class="loader-dots"><i></i><i></i><i></i></span></div>
+  </div>
+</div>
 <?php
+}
+
+/** The CampusOne symbol as inline SVG, with its two shapes classed so CSS can animate them separately. */
+function brand_mark_svg(string $class = ''): string
+{
+    static $inner = null;
+    if ($inner === null) {
+        $raw = (string)@file_get_contents(PUBLIC_PATH . '/assets/brand/campusone-symbol-light.svg');
+        preg_match_all('~<path[^>]*\sd="([^"]+)"~', $raw, $m);
+        $inner = '<g transform="translate(22.5 24)">'
+            . '<path class="logo-ink" fill-rule="evenodd" d="' . e($m[1][0] ?? '') . '"/>'
+            . '<path class="logo-accent" fill-rule="evenodd" d="' . e($m[1][1] ?? '') . '"/></g>';
+    }
+    return '<svg class="' . e($class) . '" viewBox="0 0 300 300" aria-hidden="true" focusable="false">' . $inner . '</svg>';
 }
 
 function flash_html(): string
@@ -160,13 +190,14 @@ function layout_start(string $title, array $opts = []): void
         </a>
         <div class="user-menu" data-menu>
           <button type="button" class="user-menu-btn" data-menu-toggle aria-haspopup="true" aria-expanded="false">
-            <?= avatar($user['name']) ?>
+            <?= avatar($user['name'], '', (int)$user['id']) ?>
             <span class="user-menu-text"><strong><?= e($user['name']) ?></strong><small><?= e(ucfirst($user['role'])) ?></small></span>
             <?= icon('expand_more') ?>
           </button>
           <div class="menu" role="menu">
             <a role="menuitem" href="<?= e(url('profile.php')) ?>"><?= icon('person') ?> My profile</a>
             <a role="menuitem" href="<?= e(url('notifications.php')) ?>"><?= icon('notifications') ?> Notifications</a>
+            <button type="button" role="menuitem" data-install-app hidden><?= icon('install_desktop') ?> Install app</button>
             <form method="post" action="<?= e(url('logout.php')) ?>"><?= csrf_field() ?><button type="submit" role="menuitem"><?= icon('logout') ?> Sign out</button></form>
           </div>
         </div>

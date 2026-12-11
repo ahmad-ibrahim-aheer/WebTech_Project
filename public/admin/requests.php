@@ -73,7 +73,7 @@ if ($request) {
 
       <div class="stack">
         <?php card_start('Student'); ?>
-          <div class="cell-user"><?= avatar($request['student_name']) ?><span><a href="<?= e(url('admin/students.php?id=' . $request['student_id'])) ?>"><?= e($request['student_name']) ?></a><small><?= e($request['registration_number']) ?> · <?= e($request['program']) ?></small></span></div>
+          <div class="cell-user"><?= avatar($request['student_name'], '', (int)$request['user_id']) ?><span><a href="<?= e(url('admin/students.php?id=' . $request['student_id'])) ?>"><?= e($request['student_name']) ?></a><small><?= e($request['registration_number']) ?> · <?= e($request['program']) ?></small></span></div>
           <?php if ($others): ?>
             <p class="small muted mt">Other requests by this student</p>
             <ul class="list small">

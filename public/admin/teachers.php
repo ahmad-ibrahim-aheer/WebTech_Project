@@ -175,7 +175,7 @@ layout_start('Teachers', ['subtitle' => count($rows) . ' faculty members',
     <tbody>
     <?php foreach ($rows as $r): ?>
       <tr>
-        <td><div class="cell-user"><?= avatar($r['name'], 'sm') ?><span><?= e($r['name']) ?><small><?= e($r['email']) ?></small></span></div></td>
+        <td><div class="cell-user"><?= avatar($r['name'], 'sm', (int)$r['user_id']) ?><span><?= e($r['name']) ?><small><?= e($r['email']) ?></small></span></div></td>
         <td class="mono"><?= e($r['employee_number']) ?></td>
         <td><?= e($r['designation']) ?><br><span class="small muted"><?= e($r['specialization'] ?? '') ?></span></td>
         <td><?= e($r['department_code']) ?></td>

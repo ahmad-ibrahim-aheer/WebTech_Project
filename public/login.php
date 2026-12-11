@@ -126,6 +126,7 @@ html_head('Sign In', 'auth-body');
       <footer class="auth-footer">
         <span>Need help accessing your <?= e(config('institution_short')) ?> account?</span>
         <a class="strong" href="mailto:<?= e(config('helpdesk_email')) ?>">Contact IT Helpdesk</a>
+        <button type="button" class="btn btn-secondary btn-sm btn-block" data-install-app hidden><?= icon('install_mobile') ?> Install the CampusOne app</button>
       </footer>
     </div>
   </main>
