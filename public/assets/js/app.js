@@ -10,20 +10,28 @@
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ------------------------------------------------- Page loader
-     The animated logo covers the page until it is ready, and comes back while the next page loads. */
+     The first page of a visit shows the animated logo until it is ready (boot.js skips it on later pages).
+     Going to another page starts a thin progress bar at once; the logo overlay only appears if the
+     next page is slow to arrive. */
   var loader = document.querySelector('[data-page-loader]');
+  var progress = document.querySelector('[data-nav-progress]');
   var showTimer = null;
   var safetyTimer = null;
   var hideLoader = function () {
     clearTimeout(showTimer);
     clearTimeout(safetyTimer);
     if (loader) loader.classList.remove('is-initial', 'is-active');
+    if (progress) progress.classList.remove('is-active');
   };
   var showLoader = function () {
-    if (!loader) return;
     clearTimeout(showTimer);
-    // A short delay keeps very fast navigations from flashing the loader.
-    showTimer = setTimeout(function () { loader.classList.add('is-active'); }, 120);
+    clearTimeout(safetyTimer);
+    if (progress) {
+      progress.classList.remove('is-active');
+      void progress.offsetWidth; // restart the animation
+      progress.classList.add('is-active');
+    }
+    if (loader) showTimer = setTimeout(function () { loader.classList.add('is-active'); }, 900);
     safetyTimer = setTimeout(hideLoader, 10000);
   };
   (function revealWhenReady() {
@@ -36,6 +44,7 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(finish);
     setTimeout(finish, 700); // never wait long for icon fonts
   })();
+  try { window.sessionStorage.setItem('c1-intro', '1'); } catch (e) { /* storage blocked */ }
   // Coming back with the Back button shows the cached page, which must not keep the loader up.
   window.addEventListener('pageshow', function (event) { if (event.persisted) hideLoader(); });
 
@@ -67,16 +76,33 @@
     setTimeout(function () { el.remove(); }, reduceMotion ? 0 : 220);
   };
 
+  /* Mobile navigation drawer. */
+  var sidebarToggle = document.querySelector('[data-sidebar-toggle]');
+  var setSidebar = function (open) {
+    document.body.classList.toggle('sidebar-open', open);
+    if (sidebarToggle) sidebarToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) {
+      var current = document.querySelector('.sidebar .nav-link.is-active') || document.querySelector('.sidebar .nav-link');
+      if (current) setTimeout(function () { current.focus({ preventScroll: true }); }, 80);
+    } else if (sidebarToggle && document.activeElement && document.activeElement.closest('.sidebar')) {
+      sidebarToggle.focus();
+    }
+  };
+  // The drawer animates in from the side, one link after another.
+  document.querySelectorAll('.sidebar .nav-link').forEach(function (link, i) {
+    link.style.animationDelay = Math.min(i, 14) * 25 + 'ms';
+  });
+
   document.addEventListener('click', function (event) {
     var target = event.target;
 
     // Mobile sidebar
     if (target.closest('[data-sidebar-toggle]')) {
-      document.body.classList.toggle('sidebar-open');
+      setSidebar(!document.body.classList.contains('sidebar-open'));
       return;
     }
     if (target.closest('[data-sidebar-close]')) {
-      document.body.classList.remove('sidebar-open');
+      setSidebar(false);
       return;
     }
 
@@ -149,17 +175,43 @@
     var form = event.target;
     var submitter = event.submitter;
     var message = (submitter && submitter.getAttribute('data-confirm')) || form.getAttribute('data-confirm');
-    if (message && !window.confirm(message)) {
-      event.preventDefault();
-    }
+    if (!message) return;
+    if (form.getAttribute('data-confirmed') === '1') { form.removeAttribute('data-confirmed'); return; }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    var ask = window.CampusOneForms && window.CampusOneForms.confirm;
+    var answer = ask ? ask(message, submitter && submitter.textContent.trim().length < 24 ? submitter.textContent.trim() || 'Continue' : 'Continue')
+                     : Promise.resolve(window.confirm(message));
+    answer.then(function (ok) {
+      if (!ok) return;
+      form.setAttribute('data-confirmed', '1');
+      if (form.requestSubmit) form.requestSubmit(submitter && submitter.form === form ? submitter : undefined); else form.submit();
+    });
   }, true);
 
   document.addEventListener('keydown', function (event) {
     if (event.key === 'Escape') {
-      document.body.classList.remove('sidebar-open');
-      document.querySelectorAll('[data-menu].is-open').forEach(function (m) { m.classList.remove('is-open'); });
+      if (document.body.classList.contains('sidebar-open')) setSidebar(false);
+      document.querySelectorAll('[data-menu].is-open').forEach(function (m) {
+        m.classList.remove('is-open');
+        var b = m.querySelector('[data-menu-toggle]');
+        if (b) { b.setAttribute('aria-expanded', 'false'); if (m.contains(document.activeElement)) b.focus(); }
+      });
     }
   });
+  // Leaving the phone/tablet layout closes the drawer.
+  if (window.matchMedia) {
+    var wide = window.matchMedia('(min-width: 1025px)');
+    var onWide = function () { if (wide.matches) setSidebar(false); };
+    if (wide.addEventListener) wide.addEventListener('change', onWide); else if (wide.addListener) wide.addListener(onWide);
+  }
+
+  /* The top bar gains a soft shadow once the page scrolls under it. */
+  // The page itself does not scroll: the content pane does.
+  var pane = document.querySelector('.content');
+  var onScroll = function () { document.body.classList.toggle('is-scrolled', (pane ? pane.scrollTop : window.scrollY) > 4); };
+  (pane || window).addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
 
   // Live attendance counter
   function updateAttendanceCount() {
@@ -181,27 +233,75 @@
 
   // Auto-hide success messages
   setTimeout(function () {
-    document.querySelectorAll('.flash-stack .alert-success').forEach(leave);
+    document.querySelectorAll('.flash-stack .alert-success, .toast-stack .alert').forEach(leave);
   }, 6000);
 
   /* ------------------------------------------ Numbers count up */
+  var countSelector = '.stat-value, .big-number, .donut-hole strong';
+  var countUp = function (el) {
+    if (el.hasAttribute('data-counted')) return;
+    el.setAttribute('data-counted', '');
+    var text = el.textContent.trim();
+    var m = text.match(/^(\d+(?:\.\d+)?)(%?)$/);
+    if (!m || parseFloat(m[1]) === 0) return;
+    var target = parseFloat(m[1]);
+    var decimals = (m[1].split('.')[1] || '').length;
+    var start = null;
+    var frame = function (t) {
+      if (start === null) start = t;
+      var p = Math.min(1, (t - start) / 1000);
+      var eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = p < 1 ? (target * eased).toFixed(decimals) + m[2] : text;
+      if (p < 1) requestAnimationFrame(frame);
+    };
+    el.textContent = (0).toFixed(decimals) + m[2];
+    requestAnimationFrame(frame);
+  };
+  var countWithin = function (block) {
+    if (block.matches(countSelector)) countUp(block);
+    block.querySelectorAll(countSelector).forEach(countUp);
+  };
+
+  /* -------------------------------------- Reveal on scroll
+     Blocks on screen ease in one after another; blocks further down wait (paused) until they
+     scroll into view, so charts and counters animate when they can actually be seen. */
   if (!reduceMotion) {
-    document.querySelectorAll('.stat-value, .big-number, .donut-hole strong').forEach(function (el) {
-      var text = el.textContent.trim();
-      var m = text.match(/^(\d+(?:\.\d+)?)(%?)$/);
-      if (!m || parseFloat(m[1]) === 0) return;
-      var target = parseFloat(m[1]);
-      var decimals = (m[1].split('.')[1] || '').length;
-      var start = null;
-      var frame = function (t) {
-        if (start === null) start = t;
-        var p = Math.min(1, (t - start) / 900);
-        var eased = 1 - Math.pow(1 - p, 3);
-        el.textContent = p < 1 ? (target * eased).toFixed(decimals) + m[2] : text;
-        if (p < 1) requestAnimationFrame(frame);
-      };
-      el.textContent = (0).toFixed(decimals) + m[2];
-      requestAnimationFrame(frame);
+    var blockSelector = '.content > *, .content > .grid > *, .content > .stack > *, .content > .grid > .stack > *, .week-grid > .day-col';
+    var blocks = Array.prototype.filter.call(document.querySelectorAll(blockSelector), function (el) {
+      return getComputedStyle(el).animationName.indexOf('rise') !== -1;
+    });
+    var fold = window.innerHeight;
+    var order = 0;
+    var waiting = [];
+    blocks.forEach(function (el) {
+      if ('IntersectionObserver' in window && el.getBoundingClientRect().top > fold - 24) {
+        el.classList.add('reveal-wait');
+        waiting.push(el);
+      } else {
+        el.style.setProperty('--i', Math.min(order++, 10));
+        countWithin(el);
+      }
+    });
+    if (waiting.length) {
+      var batch = 0;
+      var batchTimer = null;
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          var el = entry.target;
+          observer.unobserve(el);
+          el.style.setProperty('--i', Math.min(batch++, 6));
+          el.classList.remove('reveal-wait');
+          countWithin(el);
+        });
+        clearTimeout(batchTimer);
+        batchTimer = setTimeout(function () { batch = 0; }, 150);
+      }, { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
+      waiting.forEach(function (el) { observer.observe(el); });
+    }
+    // Counters outside the animated blocks (for example inside the sign-in page) still count up.
+    document.querySelectorAll(countSelector).forEach(function (el) {
+      if (!el.closest('.reveal-wait')) countUp(el);
     });
   }
 

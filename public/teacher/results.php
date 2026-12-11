@@ -178,5 +178,7 @@ layout_start('Marks & Results', ['subtitle' => $courseId ? $courseOptions[$cours
     <?php endif; ?>
   </div>
 </div>
+<?php else: ?>
+<div class="card"><?= empty_state('menu_book', 'Choose a course', 'Pick one of your courses above to enter marks, check them against the total and publish them to students.') ?></div>
 <?php endif; ?>
 <?php layout_end();

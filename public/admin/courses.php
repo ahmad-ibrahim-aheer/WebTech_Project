@@ -76,24 +76,26 @@ layout_start('Courses', ['subtitle' => count($rows) . ' ' . $status . ' courses'
     </form>
     <div class="table-wrap">
       <table class="table">
-        <thead><tr><th>Course</th><th>Teacher</th><th class="num">Credits</th><th class="num">Sem.</th><th>Enrolled</th><th></th></tr></thead>
+        <thead><tr><th>Course</th><th>Teacher</th><th>Enrolled</th><th><span class="sr-only">Actions</span></th></tr></thead>
         <tbody>
         <?php foreach ($rows as $r): ?>
           <tr>
-            <td><a class="strong" href="<?= e(url('admin/course.php?id=' . $r['id'])) ?>"><?= e($r['course_code']) ?></a> <span class="small muted"><?= e($r['department_code']) ?></span><br><span class="small"><?= e($r['title']) ?></span></td>
+            <td class="cell-course">
+              <span class="cell-course-code"><a class="strong" href="<?= e(url('admin/course.php?id=' . $r['id'])) ?>"><?= e($r['course_code']) ?></a> <span class="chip chip-sm"><?= e($r['department_code']) ?></span></span>
+              <span class="cell-course-title"><?= e($r['title']) ?></span>
+              <span class="small muted"><?= (int)$r['credit_hours'] ?> credit hours · semester <?= (int)$r['semester'] ?></span>
+            </td>
             <td><?= $r['teacher_name'] ? e($r['teacher_name']) : badge('Unassigned', 'warning') ?></td>
-            <td class="num"><?= (int)$r['credit_hours'] ?></td>
-            <td class="num"><?= (int)$r['semester'] ?></td>
             <td class="cell-progress"><div class="row"><span class="strong"><?= (int)$r['enrolled'] ?>/<?= (int)$r['capacity'] ?></span><div class="grow"><?= progress_bar(pct($r['enrolled'], $r['capacity']), $r['enrolled'] >= $r['capacity'] ? 'danger' : 'primary') ?></div></div></td>
-            <td class="text-right nowrap"><a class="btn btn-ghost btn-sm" href="<?= e(query_with(['edit' => $r['id']])) ?>#course-form">Edit</a> <a class="btn btn-secondary btn-sm" href="<?= e(url('admin/course.php?id=' . $r['id'])) ?>">Manage</a></td>
+            <td class="text-right nowrap"><a class="btn btn-ghost btn-sm btn-square" href="<?= e(query_with(['edit' => $r['id']])) ?>#course-form" aria-label="Edit <?= e($r['course_code']) ?>" title="Edit"><?= icon('edit') ?></a> <a class="btn btn-secondary btn-sm" href="<?= e(url('admin/course.php?id=' . $r['id'])) ?>">Manage</a></td>
           </tr>
         <?php endforeach; ?>
-        <?php if (!$rows): ?><tr><td colspan="6" class="muted">No courses found.</td></tr><?php endif; ?>
+        <?php if (!$rows): ?><tr><td colspan="4" class="muted">No courses found.</td></tr><?php endif; ?>
         </tbody>
       </table>
     </div>
   </div>
-  <div id="course-form">
+  <div id="course-form" data-dialog="<?= $edit ? 'Edit course' : 'New course' ?>" data-dialog-icon="<?= $edit ? 'edit' : 'add' ?>"<?= $edit ? ' data-dialog-open' : '' ?>>
     <?php card_start($edit ? 'Edit ' . $edit['course_code'] : 'New course', $edit ? '<a class="btn btn-ghost btn-sm" href="' . e(url('admin/courses.php')) . '">Cancel</a>' : ''); ?>
       <form method="post" class="form">
         <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$c['id'] ?>">

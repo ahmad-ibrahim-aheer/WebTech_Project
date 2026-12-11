@@ -117,15 +117,15 @@ layout_start('Events', ['subtitle' => 'Workshops, seminars, sports and career ev
   </div>
 
   <?php if ($isAdmin): ?>
-    <div>
+    <div data-dialog="Create event" data-dialog-icon="event">
       <?php card_start('Create event'); ?>
         <form method="post" class="form">
           <?= csrf_field() ?><input type="hidden" name="action" value="create">
           <?= field('Title', input('title', '', 'text', ['required' => true, 'maxlength' => 200])) ?>
           <?= field('Category', select('category', $categories, 'workshop', ['class' => 'input select'])) ?>
           <?= field('Venue', input('venue', '', 'text', ['required' => true, 'maxlength' => 120])) ?>
-          <div class="form-grid-3">
-            <?= field('Date', input('date', date('Y-m-d', strtotime('+7 days')), 'date', ['required' => true])) ?>
+          <?= field('Date', input('date', date('Y-m-d', strtotime('+7 days')), 'date', ['required' => true])) ?>
+          <div class="form-grid">
             <?= field('Starts', input('start_time', '10:00', 'time', ['required' => true])) ?>
             <?= field('Ends', input('end_time', '12:00', 'time', ['required' => true])) ?>
           </div>

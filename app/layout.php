@@ -98,9 +98,12 @@ function html_head(string $title, string $bodyClass = ''): void
   <link rel="apple-touch-icon" href="<?= e(url('assets/brand/apple-touch-icon.png')) ?>">
   <link rel="stylesheet" href="<?= e(asset('css/fonts.css')) ?>">
   <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
+  <script src="<?= e(asset('js/boot.js')) ?>"></script>
+  <script src="<?= e(asset('js/components.js')) ?>" defer></script>
   <script src="<?= e(asset('js/app.js')) ?>" defer></script>
 </head>
 <body class="<?= e($bodyClass) ?>">
+<div class="nav-progress" data-nav-progress aria-hidden="true"></div>
 <div class="page-loader is-initial" data-page-loader aria-hidden="true">
   <div class="loader-stack">
     <div class="loader-mark">
@@ -145,16 +148,32 @@ function layout_start(string $title, array $opts = []): void
     $path = current_path();
     $unread = (int)db_value('SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = 0', [$user['id']]);
     $session = db_one('SELECT name FROM academic_sessions WHERE is_current = 1 LIMIT 1');
+    // Breadcrumb: portal › navigation group › section (when the page is a detail of it) › this page.
+    $crumbGroup = null;
+    $crumbItem = null;
+    foreach (nav_for($user['role']) as $group => $items) {
+        foreach ($items as $item) {
+            if ($path === $item[0] || in_array($path, $item[3] ?? [], true)) {
+                $crumbGroup = $group;
+                $crumbItem = $item;
+                break 2;
+            }
+        }
+    }
+    $home = url(home_path($user['role']));
     html_head($title, 'app-body');
     ?>
 <a class="skip-link" href="#main">Skip to content</a>
 <div class="app">
   <aside class="sidebar" id="sidebar" aria-label="Main navigation">
     <div class="sidebar-top">
-      <a class="sidebar-brand" href="<?= e(url(home_path($user['role']))) ?>">
-        <img src="<?= e(url('assets/brand/campusone-horizontal-dark.svg')) ?>" alt="<?= e(config('app_name')) ?>" width="156" height="40">
-      </a>
-      <span class="chip chip-dark"><?= e(config('institution_short')) ?> · <?= e(portal_name($user['role'])) ?></span>
+      <div class="sidebar-head">
+        <a class="sidebar-brand" href="<?= e(url(home_path($user['role']))) ?>">
+          <img src="<?= e(url('assets/brand/campusone-horizontal-light.svg')) ?>" alt="<?= e(config('app_name')) ?>" width="148" height="38">
+        </a>
+        <button type="button" class="icon-btn sidebar-close" data-sidebar-close aria-label="Close navigation"><?= icon('close') ?></button>
+      </div>
+      <span class="chip"><?= e(config('institution_short')) ?> · <?= e(portal_name($user['role'])) ?></span>
     </div>
     <nav class="sidebar-nav">
       <?php foreach (nav_for($user['role']) as $group => $items): ?>
@@ -168,19 +187,30 @@ function layout_start(string $title, array $opts = []): void
       <?php endforeach; ?>
     </nav>
     <div class="sidebar-footer">
-      <span><?= e($session['name'] ?? 'No active session') ?></span>
-      <span class="mono"><?= e(config('institution_domain')) ?></span>
+      <div class="sidebar-session">
+        <?= icon('event_note') ?>
+        <span><small>Academic session</small><strong><?= e($session['name'] ?? 'No active session') ?></strong></span>
+      </div>
+      <span class="sidebar-domain">© <?= date('Y') ?> <?= e(config('institution_short')) ?> · <?= e(config('institution_domain')) ?></span>
     </div>
   </aside>
   <div class="sidebar-scrim" data-sidebar-close></div>
 
   <div class="main">
     <header class="topbar">
-      <button type="button" class="icon-btn menu-btn" data-sidebar-toggle aria-label="Open navigation" aria-controls="sidebar"><?= icon('menu') ?></button>
-      <div class="topbar-title">
-        <h1><?= e($title) ?></h1>
-        <?php if (!empty($opts['subtitle'])): ?><p><?= e($opts['subtitle']) ?></p><?php endif; ?>
-      </div>
+      <button type="button" class="icon-btn menu-btn" data-sidebar-toggle aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><?= icon('menu') ?></button>
+      <a class="topbar-mark" href="<?= e($home) ?>" aria-label="<?= e(config('app_name')) ?> home"><img src="<?= e(url('assets/brand/campusone-symbol-light.svg')) ?>" alt="" width="32" height="32"></a>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="<?= e($home) ?>"><?= e(portal_name($user['role'])) ?></a></li>
+          <?php if ($crumbGroup && $crumbGroup !== 'Overview'): ?><li><span><?= e($crumbGroup) ?></span></li><?php endif; ?>
+          <?php if ($crumbItem && $crumbItem[1] !== $title): ?><li><a href="<?= e(url($crumbItem[0])) ?>"><?= e($crumbItem[1]) ?></a></li><?php endif; ?>
+          <li><span aria-current="page"><?= e($title) ?></span></li>
+        </ol>
+      </nav>
+      <button type="button" class="topbar-search" data-page-search aria-label="Search pages" aria-keyshortcuts="Control+K">
+        <?= icon('search') ?><span class="topbar-search-text">Search pages…</span><kbd><span data-shortcut-mod>Ctrl</span> K</kbd>
+      </button>
       <div class="topbar-actions">
         <a class="icon-btn" href="<?= e(url('notifications.php')) ?>" aria-label="Notifications<?= $unread ? ' (' . $unread . ' unread)' : '' ?>">
           <?= icon('notifications') ?><?php if ($unread): ?><span class="count-dot"><?= $unread > 9 ? '9+' : $unread ?></span><?php endif; ?>
@@ -192,6 +222,10 @@ function layout_start(string $title, array $opts = []): void
             <?= icon('expand_more') ?>
           </button>
           <div class="menu" role="menu">
+            <div class="menu-head" role="presentation">
+              <?= avatar($user['name'], '', (int)$user['id']) ?>
+              <span><strong><?= e($user['name']) ?></strong><small><?= e($user['email'] ?? ucfirst($user['role'])) ?></small></span>
+            </div>
             <a role="menuitem" href="<?= e(url('profile.php')) ?>"><?= icon('person') ?> My profile</a>
             <a role="menuitem" href="<?= e(url('notifications.php')) ?>"><?= icon('notifications') ?> Notifications</a>
             <button type="button" role="menuitem" data-install-app hidden><?= icon('install_desktop') ?> Install app</button>
@@ -202,8 +236,14 @@ function layout_start(string $title, array $opts = []): void
     </header>
 
     <main class="content" id="main" tabindex="-1">
+      <div class="page-header">
+        <div class="page-heading">
+          <h1><?= e($title) ?></h1>
+          <?php if (!empty($opts['subtitle'])): ?><p><?= e($opts['subtitle']) ?></p><?php endif; ?>
+        </div>
+        <?php if (!empty($opts['actions'])): ?><div class="page-actions"><?= $opts['actions'] ?></div><?php endif; ?>
+      </div>
       <?= flash_html() ?>
-      <?php if (!empty($opts['actions'])): ?><div class="page-actions"><?= $opts['actions'] ?></div><?php endif; ?>
 <?php
 }
 
@@ -240,9 +280,10 @@ function render_error_page(int $code, string $title, string $message): void
 }
 
 /** Card wrapper helpers to keep page markup short. */
-function card_start(string $title = '', string $actionsHtml = '', string $class = ''): void
+function card_start(string $title = '', string $actionsHtml = '', string $class = '', string $attrs = ''): void
 {
-    echo '<section class="card ' . e($class) . '">';
+    // $attrs: extra raw attributes written by the page itself (for example data-dialog="Add program").
+    echo '<section class="card ' . e($class) . '"' . ($attrs !== '' ? ' ' . $attrs : '') . '>';
     if ($title !== '' || $actionsHtml !== '') {
         echo '<header class="card-header"><h2>' . e($title) . '</h2>' . ($actionsHtml !== '' ? '<div class="card-actions">' . $actionsHtml . '</div>' : '') . '</header>';
     }

@@ -83,7 +83,7 @@ function stat_card(string $label, $value, string $icon, string $hint = '', strin
     return '<' . $tag . ' class="stat-card">'
         . '<span class="stat-icon tone-' . e($tone) . '">' . icon($icon) . '</span>'
         . '<span class="stat-body"><span class="stat-label">' . e($label) . '</span>'
-        . '<span class="stat-value">' . e($value) . '</span>'
+        . '<span class="stat-value' . (mb_strlen((string)$value) > 8 ? ' is-long' : '') . '">' . e($value) . '</span>'
         . ($hint !== '' ? '<span class="stat-hint">' . e($hint) . '</span>' : '')
         . '</span></' . $end . '>';
 }
@@ -161,7 +161,11 @@ function line_chart(array $points, string $suffix = '%', float $max = 100, strin
     // Label every k-th point when the labels would collide (about 6.5 units per character); the latest point is always labelled.
     $labels = array_map(fn($p) => mb_strimwidth((string)$p['label'], 0, 14, '…'), array_values($points));
     $every = max(1, (int)ceil((max(array_map('mb_strwidth', $labels)) * 6.5 + 10) / $stepX));
-    $svg = '<svg class="line-chart" viewBox="0 0 ' . $w . ' ' . $h . '" role="img" aria-label="' . e($title) . '">';
+    static $chartId = 0;
+    $gradient = 'line-fill-' . (++$chartId);
+    $svg = '<svg class="line-chart" viewBox="0 0 ' . $w . ' ' . $h . '" role="img" aria-label="' . e($title) . '">'
+        . '<defs><linearGradient id="' . $gradient . '" x1="0" y1="0" x2="0" y2="1">'
+        . '<stop offset="0" stop-color="#6247D4" stop-opacity=".22"/><stop offset="1" stop-color="#836EEC" stop-opacity="0"/></linearGradient></defs>';
     foreach ([0, 25, 50, 75, 100] as $tick) {
         $y = $padTop + ($h - $padTop - $padBottom) * (1 - $tick / $max);
         $svg .= '<line x1="' . $padX . '" x2="' . ($w - $padX) . '" y1="' . $y . '" y2="' . $y . '" class="grid-line"/>'
@@ -169,7 +173,7 @@ function line_chart(array $points, string $suffix = '%', float $max = 100, strin
     }
     $line = implode(' ', array_map(fn($c) => $c[0] . ',' . $c[1], $coords));
     $area = $coords[0][0] . ',' . ($h - $padBottom) . ' ' . $line . ' ' . end($coords)[0] . ',' . ($h - $padBottom);
-    $svg .= '<polygon points="' . $area . '" class="area"/><path d="M' . str_replace(' ', ' L', $line) . '" class="line" pathLength="1"/>';
+    $svg .= '<polygon points="' . $area . '" class="area" style="fill:url(#' . $gradient . ')"/><path d="M' . str_replace(' ', ' L', $line) . '" class="line" pathLength="1"/>';
     foreach ($coords as $i => [$x, $y, $p]) {
         $svg .= '<circle cx="' . $x . '" cy="' . $y . '" r="4.5" class="dot"><title>' . e($p['label'] . ': ' . num($p['value']) . $suffix) . '</title></circle>'
             . '<text x="' . $x . '" y="' . ($y - 10) . '" class="point-label" text-anchor="middle">' . e(num($p['value'], 0)) . '</text>'
@@ -178,14 +182,28 @@ function line_chart(array $points, string $suffix = '%', float $max = 100, strin
     return $svg . '</svg>';
 }
 
-/** Donut chart with legend. $segments: [['label' => ..., 'value' => n], ...] */
+/** Chart colour for a status tone, matching the CSS status colours. */
+function tone_color(string $tone): string
+{
+    return [
+        'primary' => '#6247D4',
+        'success' => '#16A34A',
+        'warning' => '#E59A0B',
+        'danger' => '#E5484D',
+        'info' => '#3E63DD',
+        'neutral' => '#B6A9F6',
+    ][$tone] ?? '#6247D4';
+}
+
+/** Donut chart with legend. $segments: [['label' => ..., 'value' => n, 'color' => optional], ...] */
 function donut_chart(array $segments): string
 {
     $total = array_sum(array_map(fn($s) => (float)$s['value'], $segments));
     if ($total <= 0) {
         return '<p class="muted">No data yet.</p>';
     }
-    $palette = ['#6247D4', '#836EEC', '#0EA5E9', '#16A34A', '#F59E0B', '#EF4444', '#141414', '#B8A9FF'];
+    // Brand purples first, then the status colours, so charts look like the logo.
+    $palette = ['#6247D4', '#836EEC', '#141414', '#B6A9F6', '#3E63DD', '#16A34A', '#E59A0B', '#E5484D'];
     $stops = [];
     $legend = '';
     $start = 0.0;
