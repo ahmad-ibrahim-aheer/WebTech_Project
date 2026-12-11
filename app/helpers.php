@@ -183,7 +183,12 @@ function fmt_datetime(?string $value): string
 
 function fmt_time(?string $value): string
 {
-    return $value ? date('g:i A', strtotime('2000-01-01 ' . $value)) : '';
+    if (!$value) {
+        return '';
+    }
+    // Accepts a time ("14:30", "14:30:00") or a full date-time ("2026-12-16 14:30:00").
+    $ts = strlen($value) > 8 ? strtotime($value) : strtotime('2000-01-01 ' . $value);
+    return $ts === false ? '' : date('g:i A', $ts);
 }
 
 function day_name(int $day, bool $short = false): string
@@ -543,17 +548,41 @@ function query_with(array $changes): string
 
 function pagination_links(array $p): string
 {
-    if ($p['pages'] <= 1) {
+    if ($p['total'] <= 0) {
         return '';
     }
-    $html = '<nav class="pagination" aria-label="Pagination"><span class="muted">Page ' . $p['page'] . ' of ' . $p['pages'] . ' · ' . $p['total'] . ' records</span><div class="pagination-links">';
-    if ($p['page'] > 1) {
-        $html .= '<a class="btn btn-ghost btn-sm" href="' . e(query_with(['page' => $p['page'] - 1])) . '">Previous</a>';
+    $from = $p['offset'] + 1;
+    $to = min($p['offset'] + $p['limit'], $p['total']);
+    $html = '<nav class="pagination" aria-label="Pagination"><span class="pagination-info">Showing <strong>' . $from . '–' . $to
+        . '</strong> of <strong>' . $p['total'] . '</strong></span>';
+    if ($p['pages'] > 1) {
+        $page = $p['page'];
+        $pages = $p['pages'];
+        $link = function (int $n, string $content, string $label, bool $enabled, bool $current = false): string {
+            if ($current) {
+                return '<span class="page-btn is-current" aria-current="page">' . $content . '</span>';
+            }
+            if (!$enabled) {
+                return '<span class="page-btn is-disabled" aria-hidden="true">' . $content . '</span>';
+            }
+            return '<a class="page-btn" href="' . e(query_with(['page' => $n])) . '" aria-label="' . e($label) . '">' . $content . '</a>';
+        };
+        $html .= '<div class="pagination-links">' . $link($page - 1, icon('chevron_left'), 'Previous page', $page > 1);
+        $last = 0;
+        for ($i = 1; $i <= $pages; $i++) {
+            $show = $i === 1 || $i === $pages || abs($i - $page) <= 1 || ($page <= 3 && $i <= 4) || ($page >= $pages - 2 && $i >= $pages - 3);
+            if (!$show) {
+                continue;
+            }
+            if ($last && $i > $last + 1) {
+                $html .= '<span class="page-gap" aria-hidden="true">…</span>';
+            }
+            $html .= $link($i, (string)$i, 'Page ' . $i, true, $i === $page);
+            $last = $i;
+        }
+        $html .= $link($page + 1, icon('chevron_right'), 'Next page', $page < $pages) . '</div>';
     }
-    if ($p['page'] < $p['pages']) {
-        $html .= '<a class="btn btn-ghost btn-sm" href="' . e(query_with(['page' => $p['page'] + 1])) . '">Next</a>';
-    }
-    return $html . '</div></nav>';
+    return $html . '</nav>';
 }
 
 /* ----------------------------------------------------------------- CSV */

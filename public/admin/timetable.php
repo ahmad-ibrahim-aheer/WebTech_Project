@@ -54,7 +54,7 @@ if ($deptFilter) { $where .= ' AND c.department_id = ?'; $params[] = $deptFilter
 $slots = db_all("SELECT t.*, c.course_code, c.title, u.name AS teacher_name FROM timetables t JOIN courses c ON c.id = t.course_id
                  LEFT JOIN teachers te ON te.id = t.teacher_id LEFT JOIN users u ON u.id = te.user_id
                  WHERE $where ORDER BY t.day_of_week, t.start_time, c.course_code", $params);
-$courseOptions = options_from(db_all("SELECT id, course_code FROM courses WHERE status = 'active' ORDER BY course_code"), 'id', 'course_code');
+$courseOptions = options_from(db_all("SELECT id, course_code || ' · ' || title AS label FROM courses WHERE status = 'active' ORDER BY course_code"), 'id', 'label');
 $rooms = db_column('SELECT DISTINCT classroom FROM timetables ORDER BY classroom');
 
 layout_start('Timetable', ['subtitle' => count($slots) . ' weekly classes · clashes are checked for rooms, teachers and students']);
@@ -86,7 +86,7 @@ layout_start('Timetable', ['subtitle' => count($slots) . ' weekly classes · cla
     <?php endforeach; ?>
   </div>
 
-  <div>
+  <div data-dialog="Schedule a class" data-dialog-icon="event_available">
     <?php card_start('Schedule a class'); ?>
       <form method="post" class="form">
         <?= csrf_field() ?><input type="hidden" name="action" value="create">
@@ -96,7 +96,7 @@ layout_start('Timetable', ['subtitle' => count($slots) . ' weekly classes · cla
           <?= field('Starts', input('start_time', '08:30', 'time', ['required' => true])) ?>
           <?= field('Ends', input('end_time', '10:00', 'time', ['required' => true])) ?>
         </div>
-        <?= field('Room', input('classroom', '', 'text', ['required' => true, 'maxlength' => 40, 'list' => 'rooms'])) ?>
+        <?= field('Room', input('classroom', '', 'text', ['required' => true, 'maxlength' => 40, 'list' => 'rooms', 'placeholder' => 'Type or pick a room, e.g. CS-101'])) ?>
         <datalist id="rooms"><?php foreach ($rooms as $r): ?><option value="<?= e($r) ?>"><?php endforeach; ?></datalist>
         <div class="form-actions"><button class="btn btn-primary"><?= icon('add') ?> Check and add</button></div>
       </form>

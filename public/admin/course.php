@@ -146,7 +146,7 @@ layout_start($course['course_code'] . ' · ' . $course['title'], ['subtitle' => 
               <option value="<?= (int)$s['id'] ?>"><?= e($s['name'] . ' · ' . $s['registration_number'] . ' · ' . $s['program'] . ' sem ' . $s['semester']) ?></option>
             <?php endforeach; ?>
           </select>
-          <p class="small muted">Hold Ctrl (or Cmd) to select several. <?= $seatsLeft ?> seats left.</p>
+          <p class="small muted">Choose one or more students. <?= $seatsLeft ?> seats left.</p>
           <div class="form-actions"><button class="btn btn-primary"><?= icon('person_add') ?> Enroll selected</button></div>
         </form>
       <?php endif; ?>
