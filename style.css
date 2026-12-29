@@ -1,0 +1,43 @@
+* { box-sizing: border-box; }
+
+body { margin: 0; font-family: Arial, sans-serif; background: #f2f4f7; color: #222; }
+
+header { background: #1f3a5f; color: white; padding: 10px 20px; display: flex; flex-wrap: wrap; justify-content: space-between; }
+header h1 { font-size: 22px; margin: 10px 0; }
+header a { color: white; }
+
+nav { background: white; border-bottom: 1px solid #ccc; padding: 5px 10px; }
+nav a { display: inline-block; padding: 8px 10px; color: #1f3a5f; text-decoration: none; }
+nav a:hover { text-decoration: underline; }
+
+main { max-width: 1000px; margin: 20px auto; padding: 0 15px; }
+footer { text-align: center; padding: 20px; color: #555; font-size: 14px; }
+
+form, .card { background: white; border: 1px solid #ccc; padding: 15px; margin-bottom: 15px; }
+.card form { border: none; padding: 0; margin: 0; }
+form.inline { display: inline; border: none; padding: 0; background: none; }
+
+label { display: block; margin-bottom: 10px; }
+input, select, textarea { display: block; width: 100%; max-width: 400px; padding: 8px; margin-top: 4px; font: inherit; }
+textarea { height: 80px; }
+.check input { display: inline; width: auto; }
+td input, td select { width: 110px; margin: 0; }
+td .inline input { display: inline-block; width: 70px; }
+
+button { background: #1f3a5f; color: white; border: none; padding: 8px 14px; font: inherit; cursor: pointer; }
+.delete button { background: #b3261e; padding: 4px 8px; }
+
+table { width: 100%; border-collapse: collapse; background: white; margin-bottom: 15px; }
+th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+th { background: #e4eaf1; }
+
+.boxes { display: flex; flex-wrap: wrap; gap: 15px; }
+.box { background: white; border: 1px solid #ccc; padding: 15px; flex: 1; min-width: 150px; }
+.box b { display: block; font-size: 28px; color: #1f3a5f; }
+
+.error { color: #b3261e; }
+.success { color: #1b6e34; }
+
+@media (max-width: 600px) {
+    table { display: block; overflow-x: auto; }
+}
