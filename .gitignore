@@ -1,9 +1,3 @@
-/config/config.local.php
-/storage/*.sqlite
-/storage/*.sqlite-*
-/storage/sessions/*
-/storage/uploads/*
-!/storage/**/.gitkeep
-
-# Local editor/assistant settings
-/.claude/
+.vscode/
+.idea/
+.DS_Store
